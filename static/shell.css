@@ -1,0 +1,4 @@
+/* Mesh Station only: the page around Ranch Radio's Mesh panel. */
+.mesh-station .ms-main { padding: 12px; max-width: 1800px; margin: 0 auto; }
+.mesh-station .ms-problem { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--tx); border-radius: 8px; color: var(--tx); }
+.mesh-station #mesh { min-height: calc(100vh - 90px); }

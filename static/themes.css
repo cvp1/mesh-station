@@ -1,0 +1,243 @@
+/* Themes (2026-11-19): the page's look, picked in the top bar (theme.js).
+   Each theme overrides the :root variables in app.css; nothing else should
+   name a colour a theme would change. `classic` is app.css itself (the mint
+   the page has always had), so it needs no block here. `body.tx` still wins
+   for the accent while a radio is on the air: that red is a safety cue, not
+   a look. Keep --ok green-ish in every theme: it means "working".
+   The need colours (below the themes) are the exception: new in PR 4a, all
+   the themes set them here, classic included.
+   --wf-stops (optional): the waterfall's colours, read by theme.wfLut();
+   a theme without it gets the page's own. */
+
+:root[data-theme="midnight"] {
+  --bg: #060a18;
+  --panel: rgba(130, 160, 255, 0.04);
+  --panel-hi: rgba(130, 160, 255, 0.075);
+  --line: rgba(140, 170, 255, 0.1);
+  --line-hi: rgba(140, 170, 255, 0.2);
+  --text: #e8edff;
+  --muted: #93a0c4;
+  --dim: #505b7d;
+  --ghost: rgba(130, 160, 255, 0.055);
+  --accent: #6ea8ff;
+  --accent-rgb: 110, 168, 255;
+  --accent-hi: #9cc4ff;
+  --ok: #34d399;
+  --ok-rgb: 52, 211, 153;
+  --deep: #030614;
+  --well: #091026;
+  --on-accent: #060a18;
+}
+
+:root[data-theme="amber"] {
+  --bg: #0c0905;
+  --panel: rgba(255, 200, 120, 0.032);
+  --panel-hi: rgba(255, 200, 120, 0.06);
+  --line: rgba(255, 200, 120, 0.09);
+  --line-hi: rgba(255, 200, 120, 0.18);
+  --text: #f4ecdc;
+  --muted: #a8977e;
+  --dim: #5e5343;
+  --ghost: rgba(255, 200, 120, 0.05);
+  --accent: #ffb547;
+  --accent-rgb: 255, 181, 71;
+  --accent-hi: #ffcd80;
+  --warm: #ff7a45;
+  --warm-rgb: 255, 122, 69;
+  --ok: #a3e635;
+  --ok-rgb: 163, 230, 53;
+  --deep: #070502;
+  --well: #130e07;
+  --on-accent: #0c0905;
+}
+
+:root[data-theme="sandstone"] {
+  --bg: #120b09;
+  --panel: rgba(255, 190, 160, 0.035);
+  --panel-hi: rgba(255, 190, 160, 0.065);
+  --line: rgba(255, 190, 160, 0.095);
+  --line-hi: rgba(255, 190, 160, 0.19);
+  --text: #f3e8e1;
+  --muted: #ad998d;
+  --dim: #634f46;
+  --ghost: rgba(255, 190, 160, 0.05);
+  --accent: #e8875b;
+  --accent-rgb: 232, 135, 91;
+  --accent-hi: #f2a985;
+  --warm: #f2c14e;
+  --warm-rgb: 242, 193, 78;
+  --ok: #86c06c;
+  --ok-rgb: 134, 192, 108;
+  --deep: #0a0605;
+  --well: #1a110d;
+  --on-accent: #120b09;
+}
+
+:root[data-theme="aurora"] {
+  --bg: #0b0816;
+  --panel: rgba(190, 160, 255, 0.04);
+  --panel-hi: rgba(190, 160, 255, 0.07);
+  --line: rgba(190, 160, 255, 0.1);
+  --line-hi: rgba(190, 160, 255, 0.2);
+  --text: #eeeaff;
+  --muted: #9d95bd;
+  --dim: #574f73;
+  --ghost: rgba(190, 160, 255, 0.055);
+  --accent: #b18cff;
+  --accent-rgb: 177, 140, 255;
+  --accent-hi: #ccb3ff;
+  --ok: #4ade80;
+  --ok-rgb: 74, 222, 128;
+  --deep: #06040d;
+  --well: #120d22;
+  --on-accent: #0b0816;
+}
+
+/* For the bright room and tired eyes: black, white, bold lines, yellow. */
+:root[data-theme="contrast"] {
+  --bg: #000;
+  --panel: rgba(255, 255, 255, 0.05);
+  --panel-hi: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.24);
+  --line-hi: rgba(255, 255, 255, 0.45);
+  --text: #fff;
+  --muted: #d0d5dc;
+  --dim: #8f98a3;
+  --ghost: rgba(255, 255, 255, 0.08);
+  --accent: #ffd60a;
+  --accent-rgb: 255, 214, 10;
+  --accent-hi: #ffe566;
+  --warm: #ff9f0a;
+  --warm-rgb: 255, 159, 10;
+  --ok: #30d158;
+  --ok-rgb: 48, 209, 88;
+  --deep: #000;
+  --well: #000;
+  --on-accent: #000;
+}
+
+/* X6200 (2026-12-06): the Xiegu X6200's own screen under OpenX6X00's default
+   theme, RF.Guru (src/theme.h, its first column): near-black, slate text,
+   gold for what is on. Its waterfall is the radio's own "gauss" table
+   (src/wf_palettes.c, the RF.Guru default), so the page's waterfall reads
+   like the radio's screen beside it. */
+:root[data-theme="x6200"] {
+  --bg: #08090c;
+  --panel: rgba(148, 163, 184, 0.04);
+  --panel-hi: rgba(148, 163, 184, 0.075);
+  --line: rgba(148, 163, 184, 0.11);
+  --line-hi: rgba(148, 163, 184, 0.22);
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --dim: #64748b;
+  --ghost: rgba(148, 163, 184, 0.055);
+  --accent: #e5a823;
+  --accent-rgb: 229, 168, 35;
+  --accent-hi: #f2d886;
+  --warm: #f87171;
+  --warm-rgb: 248, 113, 113;
+  --ok: #34d399;
+  --ok-rgb: 52, 211, 153;
+  --deep: #050608;
+  --well: #13161d;
+  --on-accent: #08090c;
+  /* 0..1 position, r g b: the radio's gauss table sampled every 16 of its 256 levels. */
+  --wf-stops: 0 0 0 33, 0.0627 0 4 81, 0.125 0 16 120, 0.188 0 41 135, 0.251 3 78 124,
+    0.314 10 125 94, 0.376 26 161 63, 0.439 53 177 41, 0.502 95 169 29, 0.565 145 146 29,
+    0.627 195 119 38, 0.69 228 104 54, 0.753 242 104 77, 0.816 241 120 108, 0.878 235 153 148,
+    0.941 237 197 196, 1 255 255 255;
+}
+
+/* ---------- need colours: the scope's spot labels (UX plan PR 4a, 2026-11-19)
+   "r, g, b" triples, because the scope is a canvas (theme.rgb). One per need
+   tier the roster ranks (logsync_roster.NEED_RANK), plus POTA and no need.
+   Classic's set is the plain :root one (the Roster's own colours); every
+   other theme sets all eight, tuned to stay apart on its background. */
+:root {
+  --need-dxcc-rgb: 229, 72, 77;
+  --need-band-rgb: 247, 107, 21;
+  --need-mode-rgb: 255, 197, 61;
+  --need-grid-rgb: 91, 127, 255;
+  --need-unconf-rgb: 169, 112, 224;
+  --need-call-rgb: 0, 216, 255;
+  --need-none-rgb: 160, 172, 184;
+  --spot-pota-rgb: 70, 190, 110;
+}
+:root[data-theme="midnight"] {
+  --need-dxcc-rgb: 255, 92, 108;
+  --need-band-rgb: 255, 140, 66;
+  --need-mode-rgb: 255, 214, 92;
+  --need-grid-rgb: 140, 170, 255;
+  --need-unconf-rgb: 196, 140, 255;
+  --need-call-rgb: 94, 234, 255;
+  --need-none-rgb: 147, 160, 196;
+  --spot-pota-rgb: 52, 211, 153;
+}
+:root[data-theme="amber"] {
+  --need-dxcc-rgb: 255, 84, 84;
+  --need-band-rgb: 255, 122, 69;
+  --need-mode-rgb: 255, 214, 120;
+  --need-grid-rgb: 120, 160, 255;
+  --need-unconf-rgb: 200, 140, 230;
+  --need-call-rgb: 110, 220, 230;
+  --need-none-rgb: 168, 151, 126;
+  --spot-pota-rgb: 163, 230, 53;
+}
+:root[data-theme="sandstone"] {
+  --need-dxcc-rgb: 240, 80, 90;
+  --need-band-rgb: 242, 150, 70;
+  --need-mode-rgb: 242, 193, 78;
+  --need-grid-rgb: 120, 150, 240;
+  --need-unconf-rgb: 190, 130, 220;
+  --need-call-rgb: 100, 210, 220;
+  --need-none-rgb: 173, 153, 141;
+  --spot-pota-rgb: 134, 192, 108;
+}
+:root[data-theme="aurora"] {
+  --need-dxcc-rgb: 255, 99, 132;
+  --need-band-rgb: 255, 150, 80;
+  --need-mode-rgb: 255, 220, 100;
+  --need-grid-rgb: 120, 160, 255;
+  --need-unconf-rgb: 220, 160, 255;
+  --need-call-rgb: 100, 230, 255;
+  --need-none-rgb: 157, 149, 189;
+  --spot-pota-rgb: 74, 222, 128;
+}
+/* X6200: bright enough over the gauss waterfall's blues and greens. */
+:root[data-theme="x6200"] {
+  --need-dxcc-rgb: 248, 113, 113;
+  --need-band-rgb: 251, 146, 60;
+  --need-mode-rgb: 242, 216, 134;
+  --need-grid-rgb: 125, 165, 250;
+  --need-unconf-rgb: 200, 150, 250;
+  --need-call-rgb: 103, 232, 249;
+  --need-none-rgb: 148, 163, 184;
+  --spot-pota-rgb: 52, 211, 153;
+}
+/* Contrast: the brightest of each, for the bright room. */
+:root[data-theme="contrast"] {
+  --need-dxcc-rgb: 255, 69, 58;
+  --need-band-rgb: 255, 159, 10;
+  --need-mode-rgb: 255, 214, 10;
+  --need-grid-rgb: 100, 150, 255;
+  --need-unconf-rgb: 220, 130, 255;
+  --need-call-rgb: 100, 230, 255;
+  --need-none-rgb: 208, 213, 220;
+  --spot-pota-rgb: 48, 209, 88;
+}
+
+/* ---------- the picker (theme.js) ---------- */
+.theme-pick { position: relative; }
+.theme-pick > button { width: 30px; height: 30px; padding: 0; display: grid; place-items: center;
+  border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); }
+.theme-pick > button:hover, .theme-pick.open > button { color: var(--text); border-color: var(--line-hi); }
+.theme-pick > button svg { width: 16px; height: 16px; }
+.theme-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 210px; padding: 6px;
+  border-radius: 12px; border: 1px solid var(--line-hi); background: var(--bg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; gap: 2px; }
+.theme-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 9px; text-align: left;
+  border: 0; border-radius: 8px; background: none; color: var(--text); font: 500 13px var(--sans); }
+.theme-menu button:hover { background: var(--panel-hi); }
+.theme-menu button.on { background: rgba(var(--accent-rgb), 0.14); }
+.theme-menu button.on::after { content: "✓"; margin-left: auto; color: var(--accent); }
+.theme-sw { width: 26px; height: 16px; border-radius: 5px; flex: none; border: 1px solid rgba(255, 255, 255, 0.18); }

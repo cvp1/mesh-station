@@ -1,0 +1,13 @@
+# Not installed as a package: install.sh makes a venv from requirements.txt.
+# This file holds the minimum Python and the linter's settings (Ranch Radio's).
+[project]
+name = "mesh-station"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E9", "F"]

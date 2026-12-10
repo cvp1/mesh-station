@@ -1,0 +1,694 @@
+/* Station page (station.html): navigation, overview cards, radio frames.
+   Builds on app.css (colours, topbar, panels, chips). */
+
+body.station { overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+.station .topbar { flex: none; gap: 14px; width: 100%; }
+/* A laptop-width window (2026-11-30): at 1280 px the bar's parts did not fit,
+   and it was the station's name and the clock that broke onto two lines,
+   making every view's header taller. The callsign beside the name gives way
+   first (it shortens to an ellipsis), then the tabs scroll as they always
+   could; the name and the clock stay whole on one line. Wider than a phone
+   only: under 860 px the bar has its own rules below. */
+@media (min-width: 861px) {
+  .station .topbar .brand { flex: 0 100 auto; min-width: 0; white-space: nowrap; }
+  .station .topbar :is(.brand-mark, .brand-name) { flex: none; }
+  .station .topbar .brand-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .station .topbar :is(.clock, #conn, .st-bell) { flex: none; white-space: nowrap; }
+}
+.st-nav { display: flex; gap: 4px; padding: 3px; border-radius: 12px; overflow-x: auto; scrollbar-width: none;
+  background: rgba(0,0,0,.25); border: 1px solid var(--line); }
+.st-tab { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 9px;
+  color: var(--muted); text-decoration: none; font: 600 13px var(--sans); white-space: nowrap; }
+.st-tab small { font: 500 10.5px var(--mono); color: var(--dim); }
+.st-tab:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.st-tab.on { color: var(--accent); background: rgba(var(--accent-rgb), .1); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .35); }
+.st-tab.on small { color: rgba(var(--accent-rgb), .75); }
+.st-tab.off { opacity: .6; }
+.st-dot { width: 7px; height: 7px; border-radius: 50%; align-self: center; background: var(--dim); flex: none; }
+.st-dot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.st-dot.tx { background: #ff4d5e; box-shadow: 0 0 8px #ff4d5e; }
+.st-dot.off { background: #5b6170; }
+.st-badge { min-width: 16px; padding: 0 5px; border-radius: 8px; font: 700 10px var(--mono); text-align: center;
+  align-self: center; background: rgba(var(--warm-rgb), .25); color: var(--warm); }
+/* The bell (station.js attention, 2026-11-29): what needs you, on every view.
+   Quiet when nothing does; its colour is the worst thing in its list (red
+   pulses: act now), and it rings once when something new arrives. A dot with
+   no count: a warning was shown since its panel was last open. */
+.st-bell { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px;
+  border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); cursor: pointer; transition: color .15s, border-color .15s; }
+.st-bell svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.st-bell:hover, .st-bell[aria-expanded="true"] { color: var(--text); border-color: var(--line-hi); }
+.st-bell-n { font: 700 12px var(--mono); }
+.st-bell[data-level="info"] { color: var(--muted); }
+.st-bell[data-level="hot"] { color: var(--accent); border-color: rgba(var(--accent-rgb), .5); background: rgba(var(--accent-rgb), .1); }
+.st-bell[data-level="warn"], .st-bell[data-level="note"] { color: var(--warm); border-color: rgba(var(--warm-rgb), .55); }
+.st-bell[data-level="warn"] { background: rgba(var(--warm-rgb), .1); }
+.st-bell[data-level="alarm"] { color: #fff; border-color: #ff4d5e; background: #d92a3c; animation: bell-alarm 1.2s ease-in-out infinite; }
+.st-bell.dot::after { content: ""; position: absolute; top: 3px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--warm); box-shadow: 0 0 6px var(--warm); }
+.st-bell.ring svg { animation: bell-ring .9s ease-in-out 2; transform-origin: 50% 10%; }
+@keyframes bell-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-18deg); } 40% { transform: rotate(16deg); } 60% { transform: rotate(-10deg); } 80% { transform: rotate(6deg); } }
+@keyframes bell-alarm { 50% { box-shadow: 0 0 0 5px rgba(255, 77, 94, .28); } }
+.st-bell-pop { position: fixed; z-index: 70; display: flex; flex-direction: column; gap: 4px; max-height: min(70vh, 560px); overflow-y: auto;
+  padding: 10px; border-radius: 14px; background: var(--deep, #0b1016); border: 1px solid var(--line-hi); box-shadow: 0 20px 44px rgba(0,0,0,.6); }
+.st-bell-pop[hidden] { display: none; }
+.sb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 2px 2px;
+  font: 600 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.sb-head ~ .sb-head { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sb-head .chip { letter-spacing: 0; text-transform: none; }
+.sb-clear { padding: 6px 4px; color: var(--dim); font-size: 13px; }
+.sb-item { display: block; padding: 8px 10px 8px 12px; border-radius: 9px; border: 1px solid var(--line); border-left-width: 3px;
+  color: var(--text); font: 600 13px var(--sans); text-decoration: none; }
+a.sb-item:hover, a.sb-item:focus-visible { background: rgba(255,255,255,.05); }
+a.sb-item::after { content: " →"; color: var(--dim); }
+.sb-item.alarm { border-left-color: #ff4d5e; color: #ffb3bb; }
+.sb-item.warn { border-left-color: var(--warm); }
+.sb-item.hot { border-left-color: var(--accent); }
+.sb-note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 4px 4px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.sb-note time { font: 500 11.5px var(--mono); color: var(--dim); }
+.sb-note.warn span { color: var(--warm); }
+@media (prefers-reduced-motion: reduce) { .st-bell[data-level="alarm"], .st-bell.ring svg { animation: none; } }
+/* On a phone the bell is a dot's width, like the Connected pill beside it, and
+   its count sits on its corner. Brand, bell, dot, clock and theme picker must
+   stay one row at 390 px (phone_remote_page_test): with the bell that row was
+   10 px too long (measured 2026-11-29: 306 px of items and five 14 px gaps in
+   366), so under 480 px the header's gaps are 8 px and the bell sits against
+   the dot, which leaves the 24 px of slack a longer callsign needs. */
+@media (max-width: 860px) {
+  .st-bell { width: 26px; height: 26px; padding: 0; justify-content: center; gap: 0; }
+  .st-bell svg { width: 14px; height: 14px; }
+  .st-bell-n { position: absolute; top: -5px; right: -5px; min-width: 14px; padding: 0 3px; border-radius: 7px;
+    font-size: 9.5px; line-height: 14px; text-align: center; color: var(--bg, #07090d); background: var(--bell-ink, var(--muted)); }
+  .st-bell[data-level="hot"] { --bell-ink: var(--accent); }
+  .st-bell[data-level="warn"] { --bell-ink: var(--warm); }
+  .st-bell[data-level="alarm"] { --bell-ink: #fff; }
+  .st-bell[data-level="alarm"] .st-bell-n { color: #d92a3c; }
+  .st-bell.dot::after { top: -2px; right: -2px; }
+}
+@media (max-width: 480px) {
+  .station .topbar { gap: 8px; }
+  .st-bell { margin-right: -4px; }
+}
+/* Tab groups (static/nav.js, UX plan PR 2a, 2026-11-19): a group is one split
+   button. Its label opens the member last used; its chevron opens a menu of
+   every member. Nothing expands in place. The menu is position: fixed because
+   the bar scrolls sideways (overflow-x) and would clip it; nav.js places it. */
+.st-split { display: inline-flex; align-items: stretch; flex: none; border-radius: 9px; }
+.st-split .st-group-tab { border-radius: 9px 0 0 9px; padding-right: 8px; }
+.st-chev { display: inline-flex; align-items: center; padding: 0 9px 0 5px; border: 0; border-radius: 0 9px 9px 0;
+  background: none; color: var(--muted); cursor: pointer; }
+.st-chev::after { content: ""; width: 5px; height: 5px; margin-top: -3px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .6; }
+.st-chev:hover, .st-chev[aria-expanded="true"] { color: var(--text); background: rgba(255,255,255,.04); }
+.st-split.on .st-chev { color: var(--accent); background: rgba(var(--accent-rgb), .1); }
+.st-menu { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 2px; min-width: 160px; padding: 4px;
+  background: var(--bg, #0b0e14); border: 1px solid var(--line-hi, rgba(255, 255, 255, .2)); border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .45); }
+.st-menu[hidden] { display: none; }
+.st-mi { display: flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-radius: 7px; color: var(--muted);
+  text-decoration: none; font: 600 13px var(--sans); white-space: nowrap; }
+.st-mi small { font: 500 10.5px var(--mono); color: var(--dim); }
+.st-mi .st-badge { margin-left: auto; }
+/* The open section's members, one click each (nav.js, 2026-11-22): a row under
+   the header, shown only when the open view is in a group of several. It
+   scrolls sideways on a narrow window rather than wrapping. */
+.st-subnav { flex: none; display: flex; gap: 4px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--line); background: rgba(0,0,0,.15); }
+.st-subnav[hidden] { display: none; }
+.st-subnav .st-tab { padding: 4px 11px; font-size: 12.5px; }
+.st-mi:hover { color: var(--text); background: rgba(255,255,255,.05); }
+.st-mi.on { color: var(--accent); background: rgba(var(--accent-rgb), .12); }
+.st-mi.off { opacity: .55; }
+
+.st-main { flex: 1; min-height: 0; position: relative; }
+.st-view { position: absolute; inset: 0; overflow-y: auto; }
+.st-view[hidden] { display: none; }
+.st-frames iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+.st-frames iframe[hidden] { display: none; }
+.st-grid { padding-top: 0; }
+.st-grid > .panel.addon { grid-column: 1 / -1; }   /* an add-on's view: the full width, not one of 12 columns */
+.st-empty { padding: 40px; color: var(--dim); text-align: center; }
+
+/* Layouts (UX plan PR 2b, 2026-11-19; station.js LAYOUTS): several views at
+   once, placed by a grid, never moved: re-parenting a radio's iframe reloads
+   it. Each member view carries data-pane; a view without one stays hidden.
+   position: relative, not static: #view-radio stays the containing block of
+   its absolutely positioned frames, so the frame's box is the pane's. */
+.st-main.lay { display: grid; gap: 10px; padding: 8px 12px 12px; grid-template-rows: minmax(0, 1fr); }
+.st-main.lay > .st-view { position: relative; inset: auto; min-width: 0; min-height: 0; }
+.st-main.lay > [data-pane="strip"] { grid-area: strip; overflow: visible; }
+.st-main.lay > [data-pane="radio"] { grid-area: radio; overflow: hidden; border-radius: var(--radius); }
+/* A mode's add-on panes by slot, in the mode's order (station.js MODES). */
+.st-main.lay > [data-slot="1"] { grid-area: s1; }
+.st-main.lay > [data-slot="2"] { grid-area: s2; }
+/* An add-on's view in a pane: its panel fills the track (the Map's own height
+   follows it, map.css .rm-pane); a taller Roster scrolls in its pane. */
+.st-main.lay > .st-view > .st-grid { display: flex; flex-direction: column; height: 100%; max-width: none; margin: 0; padding: 0; }
+.st-main.lay > .st-view > .st-grid > .panel.addon { flex: 1 0 auto; display: flex; flex-direction: column; padding: 12px 14px; }
+.st-main.lay > .st-view > .st-grid > .panel.addon > .addon-body { flex: 1 0 auto; }
+/* Operate: 1500 px and wider, the radio and the mode's panes side by side
+   (FT8: radio 36%, Roster 26%, Map 38%); narrower, the radio on the left and
+   the panes one over the other. A mode sets its own shares (--radio, --s1,
+   --s2: columns; --r1, --r2: the stacked rows). A pane that is missing gives
+   its track to the others (panes-1). Under 1100 px there is no Operate
+   (station.js sends the route home). The band strip has a row of its own
+   only where there is one (has-strip: FT8, station.js operateStrip): --strip
+   and --strip-row are that row or nothing, so a mode without it has no empty
+   row and no gap above its panes (2026-11-30). */
+.st-main.lay-operate { --radio: 36fr; --s1: 26fr; --s2: 38fr; --r1: 1fr; --r2: 1fr; --strip: ; --strip-row: ;
+  grid-template-columns: minmax(0, var(--radio)) minmax(0, var(--s1)) minmax(0, var(--s2));
+  grid-template-rows: var(--strip-row) minmax(0, 1fr);
+  grid-template-areas: var(--strip) "radio s1 s2"; }
+.st-main.lay-operate.has-strip { --strip: "strip strip strip"; --strip-row: auto; }
+.st-main.lay-operate.panes-1 { grid-template-columns: minmax(0, var(--radio)) minmax(0, var(--s1)); grid-template-areas: var(--strip) "radio s1"; }
+.st-main.lay-operate.panes-1.has-strip { --strip: "strip strip"; }
+/* FT8 with the Roster off: the Map keeps the Map's share. */
+.st-main.lay-operate.op-digital.no-roster { --s1: 38fr; }
+/* CW (2026-11-29): the decoder and keyer are the mode, the log entry a narrow
+   column. Phone: the log entry beside the map, as FT8's Roster is. Images:
+   the pictures get the room. */
+.st-main.lay-operate.op-cw { --radio: 33fr; --s1: 43fr; --s2: 24fr; --r1: 5fr; --r2: 3fr; }
+.st-main.lay-operate.op-cw.panes-1 { --radio: 40fr; --s1: 60fr; }
+.st-main.lay-operate.op-phone { --r1: 5fr; --r2: 6fr; }
+.st-main.lay-operate.op-phone.panes-1 { --radio: 55fr; --s1: 45fr; }
+.st-main.lay-operate.op-images { --radio: 42fr; --s1: 58fr; }
+@media (max-width: 1499px) {
+  .st-main.lay-operate { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-rows: var(--strip-row) minmax(0, var(--r1)) minmax(0, var(--r2)); grid-template-areas: var(--strip) "radio s1" "radio s2"; }
+  .st-main.lay-operate.has-strip { --strip: "strip strip"; }
+  .st-main.lay-operate.panes-1 { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-rows: var(--strip-row) minmax(0, 1fr); grid-template-areas: var(--strip) "radio s1"; }
+}
+/* A short screen (2026-11-30): under 900 px high there is no room for two
+   panes one over the other (1366 x 700 left them 232 px each), so the radio
+   has ONE of the mode's panes beside it, at full height, and the pane's head
+   has tabs for which (station.js paneTabs sets data-tab; the hidden pane is
+   still the add-on's own view, never moved). The radio takes 43%: its page is
+   one column in a pane, and the add-on is what needs the width. Taller, or
+   1500 px and wider, both panes show as above and the tabs are hidden. */
+.op-tabs { display: none; gap: 4px; margin: -3px 0 -3px -4px; }
+.op-tab { padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px; background: none; cursor: pointer;
+  font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.op-tab:hover, .op-tab:focus-visible { color: var(--text); border-color: rgba(var(--accent-rgb), .45); }
+.op-tab[aria-selected="true"] { color: var(--text); background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .4); }
+@media (max-width: 1499px) and (max-height: 899px) {
+  .st-main.lay-operate.panes-2 { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+    grid-template-rows: var(--strip-row) minmax(0, 1fr); grid-template-areas: var(--strip) "radio pane"; }
+  .st-main.lay-operate.panes-2 > [data-slot] { grid-area: pane; }
+  .st-main.lay-operate.panes-2[data-tab="1"] > [data-slot="2"],
+  .st-main.lay-operate.panes-2[data-tab="2"] > [data-slot="1"] { display: none; }
+  .st-main.lay-operate.panes-2 .addon-head > .op-tabs { display: inline-flex; }
+  .st-main.lay-operate.panes-2 .addon-head > .op-tabs + .label { display: none; }
+  .st-main.lay-operate.panes-1 { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
+}
+/* An add-on in a pane: a link to its own page (station.js fullPageLink), and
+   its width is the pane's, so its rules follow the pane, not the window. */
+.addon-full { display: none; text-decoration: none; }
+.st-main.lay-operate .addon-full { display: inline-flex; align-items: center; }
+.st-main.lay-operate > .st-view[data-slot] { container: pane / inline-size; }
+/* The CW panel beside the radio: its own order and gates, a little tighter.
+   The steps are on its own page (Full page) and the hints beside Send's
+   headings make room; the two stations stack when the pane is narrow, and
+   the macros go two across when it is very narrow. cw.css's own narrow rules
+   ask the window, which is still wide here. Tried and dropped (2026-11-29):
+   Send held at the pane's foot (position: sticky) with Received above it. In
+   a 1000 px window Send is taller than what is left, and it covered every
+   received card. .st-main in the last two: over cw.css, which loads later. */
+.st-main.lay-operate [data-pane="cw"] .cw-guidehost { display: none; }
+.st-main.lay-operate [data-pane="cw"] .cw-send :is(.cw-sec-head, .cw-them legend, .cw-repeat) .cw-sub { display: none; }
+@container pane (max-width: 820px) {
+  .st-main .cw .cw-stations { grid-template-columns: 1fr; }
+}
+@container pane (max-width: 560px) {
+  .st-main .cw .cw-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; padding: 18px 20px 6px; }
+.st-card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; text-decoration: none;
+  border: 1px solid var(--line); background: var(--panel, rgba(255,255,255,.02)); color: var(--muted); font-size: 13px; }
+a.st-card:hover { border-color: rgba(var(--accent-rgb), .45); color: var(--text); }
+.st-card.off { opacity: .6; }
+.st-card.tx { border-color: rgba(255,77,94,.5); }
+.st-card-head { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 15px; }
+.st-card code { font: 600 12px var(--mono); color: var(--text); }
+.st-help { padding: 4px 22px; color: var(--dim); font-size: 12.5px; }
+.st-help code { font: 600 12px var(--mono); color: var(--muted); }
+#wl-via { font: 13px var(--mono); color: var(--text); background: rgba(0,0,0,.3);
+  border: 1px solid var(--line-hi); border-radius: 8px; padding: 4px 8px; height: 30px; max-width: 16em; }
+
+@media (max-width: 860px) {
+  .station .topbar { flex-wrap: wrap; }
+  .st-nav { order: 5; width: 100%; }
+  /* On a phone the pill is its dot, so brand, dot, clock and theme picker
+     share one row above the tabs (2026-11-19: the header took three rows at
+     390 px). The words stay in its title. */
+  #conn { width: 26px; padding: 0; justify-content: center; }
+  #conn b { display: none; }
+  /* With a callsign in the bar (2026-11-19) the name and callsign together
+     pushed the theme picker onto a second row at 390 px: a phone shows the
+     callsign, and the station's name only when there is none. */
+  .station .brand:has(#st-call:not(:empty)) #st-name { display: none; }
+}
+
+/* The rig bar (UX plan PR 1a, 2026-11-19): every configured HF radio on every
+   view. The focus radio shows frequency, mode, band and meter; the others are
+   compact (name and frequency) and focus on a click. Keyed, any radio shows
+   ON AIR and Release TX, compact or not. */
+.rig-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 5px 16px;
+  border-bottom: 1px solid var(--line); background: rgba(0,0,0,.16); font: 500 12px var(--mono); color: var(--muted); }
+.rig-bar[hidden], .rig-bar [hidden] { display: none !important; }
+.rb-rig { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 10px;
+  border-radius: 9px; border: 1px solid var(--line); white-space: nowrap; }
+.rb-rig:not(.focus):not(.rb-aux) { cursor: pointer; }
+.rb-rig:not(.focus):not(.rb-aux):hover, .rb-rig:not(.focus):focus-visible { border-color: rgba(var(--accent-rgb), .45); }
+.rb-rig:not(.focus):not(.rb-aux) :is(.rb-mode, .rb-band, .rb-meter, .rb-lvl) { display: none; }
+/* A radio add-on (the UV-50PRO, 2026-11-28): shown in full, never the focus,
+   so it takes no click but its name's.
+
+   Every entry but the focus radio's gives way when the bar is full
+   (2026-11-30). On a 1366 px screen four radios and STOP TX did not fit one
+   row, and STOP TX took a second row of every view, 34 px of a 700 px screen;
+   and while the focus radio transmits its own entry grows by ON AIR and
+   Release TX, which at 1280 px and under wrapped the bar for the length of
+   every transmission and moved the whole page down and back (seen on a live
+   FT8 cycle; a 1920 x 1080 laptop at 1.5x is a 1256 px window).
+
+   An entry takes the room that is left, up to its own width, and a part that
+   does not fit is left out whole, never cut: its parts wrap onto a second
+   line that is clipped away. Its name always stays (min-content is its widest
+   part). The add-on's entry goes first, down to its name (level and meter,
+   then band and mode, then frequency and channel): an HF radio's share of
+   the room is 1000 to its 1. Then the other HF radios give up their
+   frequency, or the word that stands there ("offline", "no answer": the dot
+   and the bell still say so). What is never given up: an HF radio that is on
+   the air, STOP TX latched or armed for Winlink keeps its whole entry (ON
+   AIR, Release TX and the tag are how you see and stop it), and the add-on's
+   keeps ON AIR beside its name. The bar wraps only when even that does not
+   fit. The ::before is a strut: the first line keeps the entry's height, so
+   the parts sit centred as in the focus entry. */
+.rb-rig:not(.focus) { flex: 1000 1 0; min-width: min-content; max-width: max-content;
+  flex-wrap: wrap; align-content: flex-start; height: 28px; row-gap: 28px; overflow: hidden; }
+.rb-rig:not(.focus)::before { content: ""; order: -3; height: 22px; margin-right: -8px; }
+.rb-rig:not(.focus) .rb-name { order: -2; }
+.rb-rig:not(.focus):not(.rb-aux):is(.tx, :has(.rb-tag:not([hidden]))) { min-width: max-content; }
+.rb-rig.rb-aux { cursor: default; flex-grow: 1; }
+.rb-rig.rb-aux.tx { min-width: 13em; }
+.rb-aux .rb-air { order: -1; }
+.rb-ch { color: var(--text); }
+.rb-rig.focus { background: rgba(var(--accent-rgb), .06); border-color: rgba(var(--accent-rgb), .35); }
+.rb-rig.tx { background: rgba(255,77,94,.08); border-color: rgba(255,77,94,.6); }
+.rb-rig.off { opacity: .6; }
+.rb-name { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; font-weight: 600; }
+.rb-f { color: var(--accent); text-decoration: none; font-variant-numeric: tabular-nums; }
+.rb-rig.focus .rb-f { font-size: 15px; font-weight: 600; }
+a.rb-f:hover, a.rb-name:hover { text-decoration: underline; }
+/* The focus frequency is typed in place (UX plan PR 1d, 2026-11-19); the
+   padlock is the radio pages' lock. Locked, a click flashes the padlock. */
+button.rb-f { padding: 0; border: 0; background: none; font: inherit; color: var(--accent); cursor: text; }
+.rb-rig.focus button.rb-f { font-size: 15px; font-weight: 600; }
+button.rb-f:hover { text-decoration: underline dotted; }
+.rb-entry { display: inline-flex; }
+.rb-in { width: 9.5em; height: 24px; padding: 0 6px; border-radius: 6px; border: 1px solid rgba(var(--accent-rgb), .6);
+  background: rgba(0,0,0,.3); color: var(--text); font: 600 14px var(--mono); }
+.rb-lock { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 7px;
+  border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.rb-lock svg { width: 14px; height: 14px; fill: currentColor; }
+.rb-lock .rb-shackle { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.rb-lock:not(.on) .rb-shackle { transform: translate(3px, -1px); }
+.rb-lock:not(.on) { color: var(--accent); border-color: rgba(var(--accent-rgb), .6); }
+.rb-lock.flash { animation: rb-lock-flash .5s 2; }
+@keyframes rb-lock-flash { 50% { color: #fff; border-color: var(--accent); box-shadow: 0 0 14px rgba(var(--accent-rgb), .8); } }
+.rb-rig.off .rb-f { color: var(--dim); }
+.rb-rig.tx .rb-f, .rb-rig.tx .rb-lvl, .rb-air { color: #ff4d5e; }
+.rb-meter { width: 64px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+.rb-meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+.rb-rig.tx .rb-meter i { background: #ff4d5e; }
+.rb-lvl { min-width: 4.5em; color: var(--text); }
+.rb-tag { padding: 1px 6px; border-radius: 6px; font: 700 10px var(--mono); letter-spacing: .06em;
+  color: var(--warm); background: rgba(var(--warm-rgb), .14); }
+.rb-air { font-weight: 700; letter-spacing: .04em; }
+.rb-release { height: 22px; padding: 0 8px; border-radius: 7px; border: 1px solid #ff4d5e;
+  background: rgba(255,77,94,.12); color: #ff4d5e; font: 600 11px var(--mono); cursor: pointer; }
+/* Listen (UX plan PR 1c, 2026-11-19): the focus radio's receive audio, a
+   speaker beside its name; lit while the frame reports audio running. */
+.rb-listen { display: inline-grid; place-items: center; width: 26px; height: 24px; padding: 0; border-radius: 7px;
+  border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.rb-listen svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
+.rb-listen .rb-waves { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; opacity: .35; }
+.rb-listen:hover { border-color: rgba(var(--accent-rgb), .45); color: var(--text); }
+.rb-listen.on { color: var(--accent); border-color: rgba(var(--accent-rgb), .6); background: rgba(var(--accent-rgb), .14); }
+.rb-listen.on .rb-waves { opacity: 1; }
+.rb-listen.busy { opacity: .6; }
+a.rb-tag { text-decoration: none; }
+.rb-tag.stop { color: #ff4d5e; background: rgba(255,77,94,.14); }
+/* STOP TX for every HF radio (UX plan PR 1b, 2026-11-19): at the right of the
+   bar, with what each radio confirmed beside it. Red when something needs a
+   look: still keyed, a failed step, an expired press, a latch that vanished. */
+.rb-stop { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end;
+  align-items: center; gap: 4px 8px; min-width: 0; max-width: 100%; }
+.rb-stop-state { min-width: 0; white-space: normal; overflow-wrap: anywhere; color: var(--text); font-weight: 600; }
+.rb-stop.all .rb-stop-state { color: #ff4d5e; letter-spacing: .04em; }
+.rb-stop.bad .rb-stop-state { color: #fff; background: #b91c1c; padding: 2px 8px; border-radius: 6px; }
+.rb-stop-btn { height: 28px; padding: 0 12px; border-radius: 8px; border: 0; background: #dc2626; color: #fff;
+  font: 800 12px var(--mono); letter-spacing: .04em; cursor: pointer; white-space: nowrap; }
+.rb-stop-btn small { font-weight: 600; font-size: 10px; opacity: .85; }
+.rb-stop-btn:hover { background: #ef4444; }
+.rb-stop-btn:active { transform: translateY(1px); }
+.rb-stop-cancel { height: 24px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line);
+  background: transparent; color: var(--text); font: 600 11px var(--mono); cursor: pointer; }
+@media (max-width: 860px) {
+  .rig-bar { padding: 4px 8px; gap: 4px 6px; }
+  .rb-rig { padding: 2px 8px; gap: 6px; }
+  .rb-rig.focus { flex-wrap: wrap; }
+  .rb-meter { width: 40px; }
+  .rb-lvl { min-width: 0; }
+}
+
+/* The Shack (the home view; Mission Control until 2026-11-23): the on-air
+   line and what needs you, then every radio and service live, in lanes named
+   like the tab bar's groups. Radios get instruments (static/mission.js).
+   One accent rule (2026-11-23): a card is neutral until it has news; colour
+   means transmitting (red), needs you (warm) or the radio's frequency and a
+   need (accent). Lane colours, a stripe and a pulsing dot on every card, and
+   the grid-paper background made everything equally loud. */
+#view-home { --mc-glow: var(--accent-rgb);
+  background: radial-gradient(1200px 500px at 15% -10%, rgba(var(--accent-rgb),.05), transparent 60%); }
+.st-dot.warn { background: var(--warm); box-shadow: 0 0 6px var(--warm); }
+.mc-card .st-dot.ok { display: none; }          /* fine is the default: no dot for it */
+
+.mc-band { display: grid; grid-template-columns: 1fr auto; gap: 10px 26px; align-items: center;
+  margin: 10px 20px 4px; padding: 10px 18px; border-radius: 16px; position: relative; overflow: hidden;
+  border: 1px solid rgba(var(--accent-rgb), .2);
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(0,0,0,.25));
+  box-shadow: 0 10px 40px -20px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05); }
+.mc-band::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), .7), transparent); }
+.mc-band:has(.mc-air.tx) { border-color: rgba(255,77,94,.6); background: linear-gradient(180deg, rgba(255,77,94,.12), rgba(0,0,0,.3)); }
+.mc-band:has(.mc-air.tx)::before { background: linear-gradient(90deg, transparent, #ff4d5e, transparent); }
+.mc-air { display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--muted); min-width: 0; }
+.mc-air b { color: var(--text); }
+.mc-air.tx b { color: #ff4d5e; letter-spacing: .06em; }
+.mc-air-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mc-air-row .st-dot { width: 10px; height: 10px; }
+.mc-air:not(.tx) .st-dot.ok { animation: mc-ping 3.2s ease-out infinite var(--sync, 0s); }
+.mc-air.tx .st-dot { animation: mc-ping-tx 1.6s ease-out infinite var(--sync, 0s); }
+@keyframes mc-ping { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,.55); } 100% { box-shadow: 0 0 0 12px rgba(74,222,128,0); } }
+@keyframes mc-ping-tx { 0% { box-shadow: 0 0 0 0 rgba(255,77,94,.8); } 100% { box-shadow: 0 0 0 14px rgba(255,77,94,0); } }
+.mc-air-row a { color: var(--text); text-decoration: none; font: 600 15px var(--mono); }
+.mc-air-row button { height: 28px; padding: 0 12px; border-radius: 8px; border: 1px solid #ff4d5e;
+  background: rgba(255,77,94,.18); color: #ffd0d5; font: 700 12px var(--mono); cursor: pointer; }
+.mc-air-row button:hover { background: #ff4d5e; color: #fff; }
+.mc-needs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.mc-need { padding: 5px 12px; border-radius: 999px; font: 600 13px var(--sans); text-decoration: none;
+  border: 1px solid var(--line-hi, var(--line)); color: var(--text); background: rgba(255,255,255,.03);
+  transition: transform .15s, border-color .15s; }
+.mc-need:hover { transform: translateY(-1px); border-color: rgba(var(--accent-rgb), .55); }
+.mc-need.hot { border-color: rgba(var(--accent-rgb), .5); color: var(--accent); background: rgba(var(--accent-rgb), .1);
+  box-shadow: 0 0 14px -4px rgba(var(--accent-rgb), .6); }
+.mc-need.warn { border-color: rgba(var(--warm-rgb), .55); color: var(--warm); background: rgba(var(--warm-rgb), .1); }
+.mc-need.alarm { border-color: #ff4d5e; color: #ffb3bb; background: rgba(255, 77, 94, .14); }
+.mc-need.off { color: var(--dim); }
+/* The Offline chip is a span of links, one per item (2026-11-23). */
+span.mc-need { cursor: default; }
+span.mc-need:hover { transform: none; }
+.mc-need a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.mc-need a:hover, .mc-need a:focus-visible { color: var(--text); }
+.mc-clear { color: var(--muted); font: 500 13px var(--sans); }
+
+/* The band strip (static/bands.js, UX plan PR 3a, 2026-11-19): a cell per
+   band, three facts each. A fact not set up takes no room; one that is
+   unknown is dim, never styled as "nothing there". These rules are the full
+   form, which the wall draws; Operate's FT8 view draws the slim one below.
+   No strip on the Shack from 2026-11-30. */
+.bs-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 6px; }
+.bs-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 7px 9px 8px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.025);
+  font: 500 12.5px/1.3 var(--sans); color: var(--muted); }
+.bs-cell.bs-decoding { border-color: rgba(var(--accent-rgb), .5); background: rgba(var(--accent-rgb), .06); }
+.bs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.bs-band { font: 700 14px var(--mono); color: var(--text); }
+/* PR 4c (2026-11-19): the band's name tunes the focus radio. */
+.bs-tune { background: none; border: 0; padding: 0 2px; margin: 0 -2px; border-radius: 4px; cursor: pointer;
+  text-decoration: underline dotted rgba(255,255,255,.25); text-underline-offset: 3px; }
+.bs-tune:hover, .bs-tune:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
+.bs-fact[data-state="off"], .bs-fact:empty { display: none; }
+.bs-fact[data-state="wait"], .bs-fact[data-state="err"], .bs-fact[data-state="none"] { color: var(--dim); }
+.bs-heard b { color: var(--text); font: 600 12.5px var(--mono); }
+.bs-you { font: 700 12px var(--mono); color: var(--ok); white-space: nowrap; }
+.bs-you[data-state="stale"] { color: var(--dim); text-decoration: line-through dotted; }
+.bs-fc[data-state="ok"] { color: var(--warm); }
+.bs-fc small { color: var(--dim); }
+.bs-needs { color: var(--accent); font-weight: 600; }
+/* R2: needed near you, on every band. */
+.bs-near[data-state="ok"] { color: var(--accent); font: 600 12px var(--mono); }
+.bs-near-mode { background: none; border: 1px solid rgba(255,255,255,.18); border-radius: 4px; padding: 0 6px;
+  font: inherit; color: var(--dim); cursor: pointer; }
+.bs-near-mode[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
+.bs-needs[data-state="wait"], .bs-needs[data-state="none"] { color: var(--dim); font-weight: 500; }
+.bs-notes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 16px; margin: 6px 2px 0; font: 500 11.5px var(--mono); color: var(--dim); }
+/* The slim strip (2026-11-30, bands.js ctx.slim; grown from the Shack's
+   compact one of 2026-11-23): Operate's FT8 view, one row high. A band is
+   its name, then each fact as a number or a mark with its words as its
+   title: decodes heard here (the count; ? or an ellipsis while unknown),
+   who hears you (a tick and a count), a forecast path open now (a dot), who
+   you need. A quiet band (every source answered, nothing there) is just its
+   name. The legend folds behind Key at the row's end; a note that something
+   is unknown stays in the open, said once, so a fact that is unknown on
+   every band (the forecast, the needs) is not repeated in eleven cells. */
+.bs-slim { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.bs-slim[hidden] { display: none; }
+.bs-slim .bs-cells { display: flex; flex-wrap: wrap; flex: 0 1 auto; gap: 4px; min-width: 0; }
+.bs-slim .bs-cell { flex: none; flex-direction: row; align-items: baseline; gap: 7px; padding: 3px 9px; border-radius: 8px; white-space: nowrap; }
+.bs-slim .bs-head { display: contents; }
+.bs-slim .bs-band { order: 0; font-size: 13px; }
+.bs-slim .bs-heard { order: 1; }
+.bs-slim .bs-you { order: 2; }
+.bs-slim .bs-fc { order: 3; }
+.bs-slim .bs-near { order: 4; }
+.bs-slim .bs-needs { order: 5; }
+.bs-slim :is(.bs-w, .bs-fact[data-state="none"], .bs-needs[data-state="none"], .bs-fc:not([data-state="ok"]), .bs-near:not([data-state="ok"])) { display: none; }
+.bs-slim .bs-fc[data-state="ok"] { align-self: center; width: 7px; height: 7px; border-radius: 50%; background: var(--warm); font-size: 0; overflow: hidden; }
+.bs-slim .bs-decoding .bs-near { display: none; }      /* on JTDX's own band the Roster's count is the nearer one */
+.bs-slim .bs-cell.bs-quiet { padding: 3px 7px; background: transparent; border-color: rgba(255,255,255,.05); }
+.bs-slim .bs-quiet .bs-band { color: var(--dim); font-weight: 600; }
+.bs-slim .bs-quiet :is(.bs-fact, .bs-needs) { display: none; }
+.bs-slim .bs-notes { margin: 0 0 0 auto; }
+.bs-slim .bs-notes:has(.bs-key[open]) { flex-basis: 100%; margin-left: 2px; }
+.bs-key a { color: var(--accent); }
+.bs-key { display: contents; }
+.bs-key summary { cursor: pointer; color: var(--dim); list-style: none; }
+.bs-key summary::-webkit-details-marker { display: none; }
+.bs-key summary::before { content: "▸ "; }
+.bs-key[open] summary::before { content: "▾ "; }
+.bs-key summary:hover, .bs-key summary:focus-visible { color: var(--text); }
+.bs-key[open] > span { flex-basis: 100%; }
+/* A phone: one row that scrolls sideways, so the bands stay a strip. */
+@media (max-width: 620px) {
+  .bs-cells { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 132px; overflow-x: auto;
+    scroll-snap-type: x proximity; padding-bottom: 4px; align-items: start; }   /* a quiet band stays short */
+  .bs-cell { scroll-snap-align: start; }
+}
+
+/* Lanes flow in rows (UX plan PR 3b, 2026-11-19): Radios and Tools take a row
+   each, Messaging and Mesh share one, each as wide as its cards ask (--cards,
+   set by station.js). Stacked full-width lanes left most of each row empty
+   and pushed Tools off a 900 px screen. */
+.mc-lanes { display: flex; flex-wrap: wrap; gap: 0 20px; padding: 0 20px; }
+.mc-lane { flex: 1 1 100%; min-width: 0; --lane: 148,163,184; }      /* one neutral for every lane */
+.mc-lane-messaging, .mc-lane-mesh { flex: var(--cards, 1) 1 0; }
+.mc-lane-name { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0;
+  font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.mc-lane-name::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+/* auto-fit: a lane's cards share its row, no empty tracks beside them (PR 3b). */
+.mc-lane .st-cards { padding: 6px 0 2px; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* A card sharing a row with a tall one (the wide radio card) keeps its own height. */
+.mc-lane .st-cards { align-items: start; }
+
+.mc-card { position: relative; overflow: hidden; cursor: default; gap: 6px; padding: 12px 16px;
+  border-color: rgba(255,255,255,.07); font-size: 14px; color: #b8c2d0;
+  background: linear-gradient(160deg, rgba(255,255,255,.03), rgba(0,0,0,.2));
+  box-shadow: 0 8px 28px -18px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04);
+  transition: transform .18s, border-color .18s, box-shadow .18s; }
+.mc-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: transparent; }
+.mc-card.tx::before { background: #ff4d5e; }
+.mc-card.warn::before { background: var(--warm); }
+.mc-card[data-href] { cursor: pointer; }
+.mc-card[data-href]:hover, .mc-card[data-href]:focus-visible { transform: translateY(-2px); outline: none; color: var(--text);
+  border-color: rgba(var(--lane), .5); box-shadow: 0 14px 34px -16px rgba(var(--lane), .45), inset 0 1px 0 rgba(255,255,255,.06); }
+.mc-card.tx { border-color: rgba(255,77,94,.6); animation: mc-onair 1.6s ease-in-out infinite var(--sync, 0s); }
+@keyframes mc-onair { 50% { box-shadow: 0 0 30px -6px rgba(255,77,94,.55), inset 0 0 0 1px rgba(255,77,94,.25); } }
+.st-card.warn { border-color: rgba(var(--warm-rgb), .45); }
+.mc-wide { grid-column: span 2; }
+@media (max-width: 620px) { .mc-wide { grid-column: auto; } .mc-band { grid-template-columns: 1fr; } }
+.mc-card .st-card-head b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-ico { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.mc-card.off .mc-ico { color: var(--dim); }
+.mc-card.tx .mc-ico { color: #ff4d5e; }
+.mc-tag { padding: 1px 8px; border-radius: 6px; font: 600 12px var(--sans); white-space: nowrap;
+  color: var(--accent); background: rgba(var(--accent-rgb), .1); }
+.mc-tag.off { color: var(--muted); background: rgba(255,255,255,.06); }
+.mc-tag.tx { color: #fff; background: #ff4d5e; font: 700 11px var(--mono); letter-spacing: .06em; }
+.mc-tag.warn { color: var(--warm); background: rgba(var(--warm-rgb), .14); }
+.mc-key { margin-left: auto; min-width: 18px; padding: 0 5px; border-radius: 5px; text-align: center;
+  font: 600 10.5px var(--mono); color: var(--dim); border: 1px solid var(--line); background: rgba(0,0,0,.25);
+  visibility: hidden; }
+/* The number key shows on the card under the pointer or keyboard focus
+   (2026-11-23); nine badges at once were noise. The card's title names it too. */
+.mc-card:hover .mc-key, .mc-card:focus-visible .mc-key { visibility: visible; }
+/* A card line is one line (2026-11-23): long text ends in an ellipsis rather
+   than wrapping the card, and a card shows at most two. */
+.mc-card .st-card-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-card .st-card-line ~ .st-card-line ~ .st-card-line { display: none; }
+.mc-big { font: 600 24px var(--mono); color: var(--text); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.mc-wide .mc-big { font-size: 26px; }
+/* The mode and band are one piece (2026-12-03): three radios at 1600 left
+   about 240 px beside each spectrum and "USB · 20 m" broke as "USB ·" / "20 m".
+   Where it doesn't fit beside the digits it moves under them whole. */
+.mc-big small { margin-left: 6px; font: 500 13.5px var(--sans); color: var(--muted); display: inline-block; white-space: nowrap; }
+.mc-card.tx .mc-f { color: #ff4d5e; text-shadow: 0 0 20px rgba(255,77,94,.5); }
+.mc-card.ok .mc-f { color: var(--accent); text-shadow: 0 0 22px rgba(var(--accent-rgb), .35); }
+.mc-scope-slot { height: 64px; border-radius: 8px; overflow: hidden; background: var(--deep);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.mc-scope-slot:empty { display: none; }
+/* A radio card with its mini spectrum (UX plan PR 3b, 2026-11-19): the
+   spectrum beside the frequency, meter and trace, not under them, so the card
+   is no taller than without it. Not on a phone: the column is too narrow. */
+@media (min-width: 621px) {
+  .mc-wide:has(> .mc-scope-slot:not(:empty)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px 14px; align-content: start; }
+  .mc-wide:has(> .mc-scope-slot:not(:empty)) > * { grid-column: 1; }
+  .mc-wide:has(> .mc-scope-slot:not(:empty)) > :is(.st-card-head, .st-card-line) { grid-column: 1 / -1; }
+  .mc-wide > .mc-scope-slot:not(:empty) { grid-column: 2; grid-row: 2 / span 3; height: auto; min-height: 64px; position: relative; }
+  /* The canvas fills the slot without sizing it (mission.js reads its box). */
+  .mc-wide > .mc-scope-slot > .mc-scope { position: absolute; inset: 0; }
+}
+.mc-scope { display: block; width: 100%; height: 100%; }
+.mc-meter { position: relative; height: 16px; border-radius: 4px; background: rgba(255,255,255,.05); overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+.mc-meter i { position: absolute; inset: 0 auto 0 0;
+  background: repeating-linear-gradient(90deg, transparent 0 5px, rgba(0,0,0,.35) 5px 6px),
+    linear-gradient(90deg, rgba(var(--accent-rgb), .45), rgba(var(--accent-rgb), .95) 50%, #ffb547 75%, #ff4d5e); }
+.mc-meter.tx i { background: repeating-linear-gradient(90deg, transparent 0 5px, rgba(0,0,0,.35) 5px 6px),
+    linear-gradient(90deg, rgba(255,77,94,.45), #ff4d5e); }
+.mc-meter span { position: absolute; inset: 0 auto 0 6px; display: flex; align-items: center; z-index: 1;
+  font: 700 10.5px var(--mono); color: #fff; text-shadow: 0 1px 2px #000; }
+.mc-scale em { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 3px;
+  border-left: 1px solid rgba(255,255,255,.18); font: 600 9px var(--mono); font-style: normal; color: rgba(255,255,255,.4); }
+.mc-trace-slot { height: 22px; }
+.mc-trace-slot:empty { display: none; }
+.mc-trace { display: block; width: 100%; height: 100%; }
+.mc-hot { color: var(--accent); font-weight: 600; }
+.mc-who { color: var(--text); font-weight: 600; }
+.mc-dim { color: var(--dim); }
+#view-home .st-help { padding: 6px 22px; font-size: 12.5px; }
+#view-home .st-help:empty { display: none; }
+
+/* Now and Log (static/station.js renderNow, UX plan PR 3b, 2026-11-19): one
+   row over the lanes. A Now entry is a button: the Roster's Reply. */
+.mc-now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin: 8px 20px 0; }
+.mc-now[hidden] { display: none; }
+.mc-now-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.mc-now-name { font: 700 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(var(--accent-rgb), .85); }
+.mc-now-empty { color: var(--dim); font: 500 13px var(--sans); }
+.mc-now-item { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(var(--accent-rgb), .45); background: rgba(var(--accent-rgb), .08); color: var(--text);
+  font: 500 13px var(--sans); }
+.mc-now-item b { font: 700 12.5px var(--mono); }
+.mc-now-item span { color: var(--accent); font-weight: 600; }
+.mc-now-item small { color: var(--dim); font: 500 11px var(--mono); }
+.mc-now-item.me { border-color: var(--warm); }
+.mc-now-item:hover, .mc-now-item:focus-visible { border-color: var(--accent); background: rgba(var(--accent-rgb), .18); outline: none; }
+.mc-log { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 5px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: rgba(255,255,255,.025); color: var(--muted); font: 500 13px var(--sans);
+  text-decoration: none; }
+.mc-log b { color: var(--text); font: 600 13px var(--mono); }
+.mc-log[href]:hover { border-color: rgba(var(--accent-rgb), .5); color: var(--text); }
+
+/* A phone: one column, in the order on air and needs, Now, radios, then the
+   rest (PR 3b: on a phone the first screen is for "is anything on the air,
+   does anything need me"; the band strip that sat under the radios left the
+   Shack 2026-11-30). The Now row and the lanes box give up their own boxes
+   so their parts can take those places. */
+@media (max-width: 620px) {
+  #view-home:not([hidden]) { display: flex; flex-direction: column; }
+  #view-home > .mc-now:not([hidden]), #view-home > .mc-lanes { display: contents; }
+  #view-home > * { order: 6; }
+  #view-home > *, #view-home .mc-now-list, #view-home .mc-lane, #view-home .mc-log { flex-shrink: 0; }   /* the view scrolls; nothing squeezes */
+  #view-home > .mc-band { order: 1; }
+  /* Now stays one row that scrolls sideways. */
+  #view-home .mc-now-list { order: 2; margin: 8px 20px 0; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .mc-now-item { flex: none; }
+  #view-home .mc-lane { order: 5; padding: 0 20px; }
+  #view-home .mc-lane-radios { order: 3; }
+  #view-home .mc-log { order: 5; margin: 8px 20px 0; align-self: flex-start; }
+  #view-home > .st-help { order: 7; }
+}
+@media (hover: none) { .mc-key { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mc-card, .mc-card .st-dot, .mc-air .st-dot, .mc-need { animation: none !important; transition: none !important; }
+}
+
+/* The wall (UX plan PR 5a, 2026-11-19; static/wall.js): a read-only kiosk
+   view. The Map add-on's own view on the left (placed, never moved), the
+   wall's view on the right. No top bar (its tabs are input); the rig bar
+   stays for STOP TX. Every view is inert (wall.js). */
+body.wall .topbar { display: none; }
+.st-main.lay-wall { grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "map wall"; }
+.st-main.lay-wall.no-map { grid-template-columns: minmax(0, 1fr); grid-template-areas: "wall"; }
+.st-main.lay-wall > [data-pane="wall"] { grid-area: wall; overflow: hidden; }
+.st-main.lay-wall > [data-pane="map"] { grid-area: map; }
+/* The Map's head (its name and power switch) is not rendered on the wall. */
+.st-main.lay-wall > [data-pane="map"] .addon-head { display: none; }
+#view-wall { display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 0; }
+#view-wall[hidden] { display: none; }
+.wall-clock { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 10px; }
+.wall-utc { font: 600 clamp(48px, 6.2vw, 120px)/1 var(--mono); color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.wall-clock small { font: 700 clamp(12px, 1vw, 18px) var(--mono); letter-spacing: .14em; color: rgba(var(--accent-rgb), .85); }
+.wall-local, .wall-date { grid-column: 1 / -1; font: 500 clamp(16px, 1.5vw, 28px)/1.3 var(--mono); color: var(--muted); }
+.wall-date { font-size: clamp(14px, 1.1vw, 20px); color: var(--dim); }
+.wall-radio { font: 600 clamp(15px, 1.25vw, 24px) var(--mono); color: var(--text); }
+.wall-radio.tx { color: #ff4d5e; }
+.wall-scope { flex: 1 1 0; min-height: 160px; border-radius: 10px; overflow: hidden; background: var(--deep);
+  border: 1px solid var(--line); }
+.wall-scope .mc-scope { display: block; width: 100%; height: 100%; }
+.wall-scope-note { margin-top: -6px; font: 500 12px var(--mono); color: #ffb547; }
+.wall-scope-note[hidden] { display: none; }
+.wall-bands .bs-cells { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.wall-ticker { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px;
+  font: 500 clamp(12px, .9vw, 16px)/1.35 var(--mono); color: var(--muted); }
+.wall-ticker li { display: flex; gap: 10px; min-width: 0; }
+.wall-ticker li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-ticker time { color: var(--dim); flex: none; }
+.wall-ticker .warn span { color: #ffb547; }
+.wall-ticker .tx span { color: #ff4d5e; }
+.wall-ticker .dim span { color: var(--dim); }
+.wall-foot { min-height: 18px; padding-bottom: 6px; font: 500 12px var(--mono); color: var(--dim); }
+.wall-foot.bad { color: #fff; }
+.wall-exit { position: fixed; left: 14px; bottom: 14px; z-index: 70; height: 28px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: rgba(7, 9, 13, .72); color: var(--muted); font: 600 12px var(--sans, inherit); cursor: pointer; }
+.wall-exit:hover, .wall-exit:focus-visible { color: var(--text); border-color: rgba(var(--accent-rgb), .6); }
+.wall-exit[hidden] { display: none; }
+
+/* A phone (UX plan PR 5b, 2026-11-19): at 700 px and under the top nav gives
+   way to a bottom tab bar (Home, Radio, Messages, Mesh, More), so the header
+   is one row and the rig bar the second. The bar clears the iPhone home
+   indicator (safe-area inset); More is a sheet above it with every tab. */
+.st-bottom, .st-more { display: none; }
+@media (max-width: 700px) {
+  .st-nav { display: none; }
+  .st-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; display: flex;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg, #0b0e14); border-top: 1px solid var(--line-hi, rgba(255,255,255,.2)); }
+  .st-btab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px;
+    border-radius: 9px; color: var(--muted); text-decoration: none; font: 600 12.5px var(--sans); }
+  .st-btab.on { color: var(--accent); background: rgba(var(--accent-rgb), .1); }
+  .st-btab.off { opacity: .4; }
+  .st-more:not([hidden]) { position: fixed; right: 8px; left: 8px; z-index: 56; display: flex; flex-direction: column; gap: 2px;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px)); max-height: 60vh; overflow-y: auto; padding: 6px;
+    background: var(--bg, #0b0e14); border: 1px solid var(--line-hi, rgba(255,255,255,.2)); border-radius: 12px;
+    box-shadow: 0 -8px 28px rgba(0,0,0,.45); }
+  .st-more a { padding: 10px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font: 600 14px var(--sans); }
+  .st-more a.on { color: var(--accent); background: rgba(var(--accent-rgb), .12); }
+  .st-more a.off { opacity: .55; }
+  .st-main { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+}
