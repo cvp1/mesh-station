@@ -88,6 +88,19 @@ async def sent(text, timeout=10):
     return False
 
 
+async def connected(port, timeout=30):
+    """Wait until the node is connected (/healthz), so a send is not refused for being early."""
+    end = time.monotonic() + timeout
+    async with aiohttp.ClientSession() as s:
+        while time.monotonic() < end:
+            async with s.get(f"http://127.0.0.1:{port}/healthz") as r:
+                h = await r.json()
+            if h["nodes"] and h["nodes"][0]["connected"]:
+                return True
+            await asyncio.sleep(0.2)
+    return False
+
+
 async def ws_session(port, headers=None):
     s = aiohttp.ClientSession()
     h = {"Origin": f"http://127.0.0.1:{port}", **(headers or {})}
@@ -185,6 +198,7 @@ async def main():
         os.chmod(tok, 0o600)
     p = start(port, "--auth", "readonly-lan", "--token-file", tok)
     try:
+        await connected(port)
         before = len(commands())
         s, ws = await ws_session(port)
         hello = await ws.receive_json(timeout=10)
@@ -221,6 +235,7 @@ async def main():
                           "--state-dir", state], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     try:
         _wait(port, p)
+        await connected(port)
         s, ws = await ws_session(port)
         await ws.receive_json(timeout=10)
         await ws.send_json({"t": "mesh_send", "text": "demo", "ch": 0})

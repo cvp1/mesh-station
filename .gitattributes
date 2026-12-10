@@ -1,0 +1,2 @@
+# Byte-for-byte: tools/vendor.py checks hashes, so no line-ending conversion on any OS.
+* -text
