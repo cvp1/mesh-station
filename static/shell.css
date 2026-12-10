@@ -2,3 +2,16 @@
 .mesh-station .ms-main { padding: 12px; max-width: 1800px; margin: 0 auto; }
 .mesh-station .ms-problem { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--tx); border-radius: 8px; color: var(--tx); }
 .mesh-station #mesh { min-height: calc(100vh - 90px); }
+.mesh-station .ms-setup { max-width: 760px; margin: 40px auto; padding: 28px 32px; }
+.mesh-station .ms-setup h1 { font-size: 22px; margin: 0 0 8px; }
+.mesh-station .ms-lead { line-height: 1.5; opacity: .85; margin: 0 0 18px; }
+.mesh-station .ms-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.mesh-station .ms-row .wl-url { flex: 1; min-width: 260px; }
+.mesh-station .ms-found { display: grid; gap: 8px; margin: 12px 0; }
+.mesh-station .ms-node { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; }
+.mesh-station .ms-node .ms-kind { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; width: 72px; }
+.mesh-station .ms-node .ms-what { flex: 1; min-width: 0; }
+.mesh-station .ms-node .ms-what b { display: block; }
+.mesh-station .ms-node .ms-what span { font-size: 12px; opacity: .65; }
+.mesh-station .ms-manual summary { cursor: pointer; opacity: .8; margin-top: 8px; }
+.mesh-station .ms-foot { margin-top: 18px; }

@@ -27,12 +27,32 @@
     <span class="brand-name" id="st-name">Mesh Station</span>
   </div>
   <div class="spacer"></div>
+  <button class="chip chip-mini" id="ms-change" type="button" hidden title="Use another node">Change node</button>
   <span id="conn" class="pill pill-wait" title="Connecting"><i></i><b>Connecting</b></span>
   <span class="theme-pick"></span>
 </header>
 
 <main class="ms-main">
   <div class="ms-problem" id="ms-problem" hidden></div>
+  <!-- First run, or after Change node: which node (shell.js fills it). -->
+  <section class="panel ms-setup" id="ms-setup" hidden>
+    <h1>Connect your Meshtastic node</h1>
+    <p class="ms-lead">Plug the node into this computer with a USB cable, or turn on its Bluetooth, then look for it.
+      A node takes one connection at a time: close the Meshtastic phone or desktop app first.</p>
+    <div class="ms-row">
+      <button class="chip on" id="ms-scan" type="button">Look for nodes</button>
+      <span class="wl-dim" id="ms-scan-note"></span>
+    </div>
+    <div class="ms-found" id="ms-found"></div>
+    <details class="ms-manual">
+      <summary>Enter it yourself</summary>
+      <form class="ms-row" id="ms-manual-form" autocomplete="off">
+        <input class="wl-url" id="ms-port" placeholder="COM5, /dev/ttyACM0, ble:MyNode_1a2b or tcp:192.168.1.50" spellcheck="false">
+        <button class="chip" type="submit">Use it</button>
+      </form>
+    </details>
+    <p class="wl-dim ms-foot" id="ms-foot">No node yet? Run Mesh Station with <code>--demo</code> to try it with a simulated one.</p>
+  </section>
   <section class="panel mesh" id="mesh" hidden>
     <div class="wl-head">
       <span class="label">Mesh</span>

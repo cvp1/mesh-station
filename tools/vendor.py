@@ -47,26 +47,19 @@ _START_OLD = '''    args = [sys.executable, "server.py", "--sim", "--no-audio", 
                                 "keys": [f"HomeNet={KEY}"], "log": ""}}, f)
         args += ["--addons", adds]
 '''
-_START_NEW = '''    # Mesh Station (tools/vendor.py patch): this server, its node from a config file.
+_START_NEW = '''    # Mesh Station (tools/vendor.py patch): this server, its node from a config file;
+    # without one (mesh=False) it starts on the node picker.
     conf = os.path.join(TMP, "mesh-station.json")
     with open(conf, "w") as f:
         json.dump({"mesh": {"port": "/dev/null", "python": sys.executable, "bridge": "tests/fake_mesh_bridge.py",
-                            "keys": [f"HomeNet={KEY}"], "log": ""}}, f)
+                            "keys": [f"HomeNet={KEY}"], "log": ""}} if mesh else {}, f)
     args = [sys.executable, "mesh_station.py", "--config", conf, "--listen", "127.0.0.1", "--http-port", str(WEB),
-            "--state-dir", TMP]   # never the real ~/.local/state one
+            "--state-dir", os.path.join(TMP, "state" if mesh else "state-none")]   # never the real state dir
 '''
-_NOMESH_OLD = '''    server = start(mesh=False)
-    try:
-        b.goto(f"http://127.0.0.1:{WEB}/")
-        b.wait("document.querySelector('#conn b')?.textContent === 'Connected'")
-        check("no mesh on the server: no panel", b.js(f"({VISIBLE})('#mesh')"), False)
-    finally:
-        stop(server)
+_NOMESH_OLD = '''        check("no mesh on the server: no panel", b.js(f"({VISIBLE})('#mesh')"), False)
 '''
-_NOMESH_NEW = '''    # Mesh Station (tools/vendor.py patch): with no node named it does not start, and says how.
-    r = subprocess.run([sys.executable, "mesh_station.py", "--http-port", str(WEB), "--state-dir", TMP],
-                       cwd=ROOT, capture_output=True, text=True, timeout=60)
-    check("no node named: it refuses to start, naming --node", (r.returncode != 0, "--node" in r.stderr), (True, True))
+_NOMESH_NEW = '''        check("no mesh on the server: no panel", b.js(f"({VISIBLE})('#mesh')"), False)
+        check("  the node picker instead (Mesh Station)", bool(b.wait(f"({VISIBLE})('#ms-setup')")), True)
 '''
 PATCHED = {
     "tests/mesh_page_test.py": [(_START_OLD, _START_NEW), (_NOMESH_OLD, _NOMESH_NEW)],

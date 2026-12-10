@@ -1,5 +1,5 @@
 name: ci
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -7,6 +7,41 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo apt-get update && sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+      - run: sudo apt-get update && (sudo apt-get install -y chromium || sudo apt-get install -y chromium-browser)
       - run: PYTHON=python ./install.sh
       - run: CHROME="$(command -v chromium || command -v chromium-browser)" ./tests/run.sh
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", architecture: x64 }
+      - name: The host on Windows (no packaging)
+        shell: pwsh
+        run: |
+          python -m pip install -q -r requirements.txt
+          python tools/vendor.py check; if ($LASTEXITCODE) { exit 1 }
+          python tests/host_unit_test.py; if ($LASTEXITCODE) { exit 1 }
+          python tests/station_test.py; if ($LASTEXITCODE) { exit 1 }
+      - name: The engine's own tests on Windows (informational until they pass there)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $fail = 0
+          foreach ($t in Get-ChildItem tests\mesh_*_test.py) {
+            if ($t.Name -eq "mesh_page_test.py") { continue }     # cdp_browser is POSIX-only
+            python $t.FullName > out.log 2>&1
+            if ($LASTEXITCODE) { Write-Host "FAIL $($t.Name)"; Get-Content out.log -Tail 15; $fail = 1 } else { Write-Host "PASS $($t.Name)" }
+          }
+          exit $fail
+      - name: Inno Setup
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build the app and the installer (with the packaged smoke test)
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File app\windows\build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeshStation-Setup
+          path: dist/MeshStation-Setup-*.exe

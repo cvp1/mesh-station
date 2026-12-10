@@ -162,15 +162,27 @@ async def main():
     tok = os.path.join(TMP, "token")
     with open(tok, "w") as f:
         f.write("a-test-token-0123456789")
-    os.chmod(tok, 0o644)
     port = testkit.free_port()
     path = os.path.join(TMP, "bad.json")
     with open(path, "w") as f:
         json.dump({"mesh": {"port": "/dev/null", "python": sys.executable, "bridge": "tests/fake_mesh_bridge.py", "log": ""}}, f)
+    if os.name == "nt":
+        # No Unix modes on Windows: a token file outside the user's own profile is refused instead.
+        bad = os.path.join(os.environ.get("SystemDrive", "C:") + "\\", f"meshstation-token-{port}")
+        with open(bad, "w") as f:
+            f.write("a-test-token-0123456789")
+        want_word = "must be under"
+    else:
+        bad = tok
+        os.chmod(tok, 0o644)
+        want_word = "chmod 600"
     r = subprocess.run([sys.executable, "mesh_station.py", "--config", path, "--http-port", str(port), "--auth", "readonly-lan",
-                        "--token-file", tok, "--state-dir", TMP], cwd=ROOT, capture_output=True, text=True, timeout=60)
-    check("readonly-lan with a token file others can read: no start", (r.returncode != 0, "chmod 600" in r.stderr), (True, True))
-    os.chmod(tok, 0o600)
+                        "--token-file", bad, "--state-dir", TMP], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    check("readonly-lan with a token file others can read: no start", (r.returncode != 0, want_word in r.stderr), (True, True))
+    if os.name == "nt":
+        os.remove(bad)
+    else:
+        os.chmod(tok, 0o600)
     p = start(port, "--auth", "readonly-lan", "--token-file", tok)
     try:
         before = len(commands())
@@ -183,6 +195,9 @@ async def main():
         await ws.send_json({"t": "mesh_select"})
         sel = await until(ws, lambda m: m.get("t") == "mesh" and "select" in m)
         check("  picking a node's view is allowed", sel is not None, True)
+        await ws.send_json({"t": "setup_change"})
+        n = await until(ws, lambda m: m.get("t") == "notice")
+        check("  changing the node is refused", (n or {}).get("msg"), "Read-only: unlock to operate.")
         await ws.send_json({"t": "addon", "addon": "mesh", "do": "power", "on": False})
         n = await until(ws, lambda m: m.get("t") == "notice")
         check("  switching the node off is refused", (n or {}).get("msg"), "Read-only: unlock to operate.")

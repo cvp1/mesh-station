@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 mesh-station.json
+build/
+dist/
+app/windows/MeshStation.ico

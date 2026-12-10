@@ -15,7 +15,28 @@ node ──USB / Bluetooth / Wi-Fi──> this machine (Mesh Station) ──LAN�
 It is the Mesh tab of [Ranch Radio](https://github.com/cvp1/ranch-radio) on its
 own, for people who want the mesh without a ham radio station around it.
 
-## Start
+## Windows
+
+Download `MeshStation-Setup-<version>.exe` and run it. No administrator
+rights needed. It installs for you, adds Mesh Station to the Start menu, and
+(by default) starts it with Windows, in the tray, so the node stays connected.
+
+- **First run:** the window asks for your node. Plug it in with a USB cable (or
+  pair it in Windows Bluetooth settings first), click **Look for nodes**, then
+  **Use this**.
+- **The tray icon:** Open; the address for phones and other computers; Start
+  with Windows; Quit. Closing the window leaves the node connected.
+- **Other devices:** the first time, Windows asks whether to let Mesh Station
+  through the firewall. Allow it on **private networks**.
+- **Start menu › Mesh Station (demo)** tries it with a simulated node.
+- Some boards need a USB driver on Windows (CP210x or CH9102 for many Heltec
+  and LilyGO boards); nRF52 boards (RAK4631, T114, T-Echo) need none.
+- History is kept in `%LOCALAPPDATA%\MeshStation`, also after an uninstall.
+
+Building it yourself: `app\windows\build.ps1` on Windows (Python 3.12+ and
+Inno Setup 6). CI builds the installer on every push (`windows` job).
+
+## macOS and Linux
 
 You need Python 3.12 or newer.
 
@@ -26,11 +47,12 @@ You need Python 3.12 or newer.
 
 Open `http://<this machine>:8740/` from any device on your network.
 
-Then your own node:
+Then your own node: `./mesh-station` with no node opens on a picker that
+looks for it. Or name it:
 
 ```sh
 ./mesh-station scan                           # what is in reach (opens nothing, sends nothing)
-./mesh-station --node /dev/cu.usbmodem1101    # USB (Linux: /dev/ttyACM0)
+./mesh-station --node /dev/cu.usbmodem1101    # USB (Linux: /dev/ttyACM0, Windows: COM5)
 ./mesh-station --node usb:1A2B3C4D5E6F7A8B    # USB by serial number: survives a port change
 ./mesh-station --node ble:MyNode_1a2b         # Bluetooth (pair it first)
 ./mesh-station --node tcp:192.168.1.50        # a node on Wi-Fi
@@ -54,7 +76,7 @@ can't connect to it; **Switch off** on the page frees it.
 - **Settings.** The node's owner, role, LoRa, position and the rest, checked
   before they are written; risky ones ask first.
 - **History.** Kept on this machine across restarts
-  (`~/.local/state/mesh-station/`). Private channels are stored in clear there,
+  (`~/.local/state/mesh-station/`; Windows: `%LOCALAPPDATA%\MeshStation`). Private channels are stored in clear there,
   readable only by you.
 - **Health check.** `GET /healthz` says `ok: false` when the node has been away
   for two minutes, or connected and silent for thirty.
@@ -89,7 +111,7 @@ The command line covers one node. For more, a JSON file:
 - `auth`: `open` (default) lets every page on the network operate. In
   `readonly-lan`, a page can watch but not send or change anything until it
   unlocks with the token (a file only you can read, at least 12 characters;
-  the server will not start otherwise).
+  the server will not start otherwise; on Windows, a file in your own profile).
 - `feed`, `uplink`, `auto_trace`, `auto_resend`: as in Ranch Radio's Mesh
   add-on (see the top of `addons/mesh.py`). Automatic traceroutes are off by
   default: they transmit on their own.
@@ -106,7 +128,7 @@ your network.
 The engine (`mesh.py` and its bridge), the page's Mesh panel and their tests
 are Ranch Radio's files, unchanged. `VENDORED` records each one's hash and
 the Ranch Radio commit it came from; `mesh_station.py`, `static/index.html`,
-`static/shell.*` and `tests/station_test.py` are this repo's own.
+`static/shell.*`, `app/` and the tests not in `VENDORED` are this repo's own.
 
 ```sh
 tools/vendor.py check     # nothing vendored was edited here (CI runs this)
