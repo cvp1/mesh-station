@@ -36,9 +36,10 @@
   <div class="ms-problem" id="ms-problem" hidden></div>
   <!-- First run, or after Change node: which node (shell.js fills it). -->
   <section class="panel ms-setup" id="ms-setup" hidden>
-    <h1>Connect your Meshtastic node</h1>
-    <p class="ms-lead">Plug the node into this computer with a USB cable, or turn on its Bluetooth, then look for it.
-      A node takes one connection at a time: close the Meshtastic phone or desktop app first.</p>
+    <h1>Connect your mesh node</h1>
+    <p class="ms-lead">Mesh Station works with <b>Meshtastic</b> and <b>MeshCore</b> nodes. Plug yours into this computer
+      with a USB cable, or turn on its Bluetooth, then look for it. A node takes one connection at a time: close its
+      phone or desktop app first.</p>
     <div class="ms-row">
       <button class="chip on" id="ms-scan" type="button">Look for nodes</button>
       <span class="wl-dim" id="ms-scan-note"></span>
@@ -47,6 +48,7 @@
     <details class="ms-manual">
       <summary>Enter it yourself</summary>
       <form class="ms-row" id="ms-manual-form" autocomplete="off">
+        <select id="ms-kind" aria-label="The node's firmware"><option value="meshtastic">Meshtastic</option><option value="meshcore">MeshCore</option></select>
         <input class="wl-url" id="ms-port" placeholder="COM5, /dev/ttyACM0, ble:MyNode_1a2b or tcp:192.168.1.50" spellcheck="false">
         <button class="chip" type="submit">Use it</button>
       </form>
@@ -112,6 +114,8 @@
       </div>
     </div>
   </section>
+  <!-- A MeshCore node: Ranch Radio's MeshCore panel (static/addons.js places it here). -->
+  <div id="ms-addons" hidden></div>
 </main>
 
 <div class="toasts" id="toasts"></div>
@@ -121,6 +125,7 @@
 <script src="static/meshmap.js"></script>
 <script src="static/chat.js"></script>
 <script src="static/mesh.js"></script>
+<script src="static/addons.js"></script>
 <script src="static/auth.js"></script>
 <script src="static/shell.js"></script>
 </body>

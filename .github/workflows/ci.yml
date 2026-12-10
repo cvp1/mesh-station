@@ -29,12 +29,12 @@ jobs:
           python tools/vendor.py check; if ($LASTEXITCODE) { exit 1 }
           python tests/host_unit_test.py; if ($LASTEXITCODE) { exit 1 }
           python tests/station_test.py; if ($LASTEXITCODE) { exit 1 }
-      - name: The engine's own tests on Windows
+      - name: The engines' own tests on Windows (Meshtastic and MeshCore)
         shell: pwsh
         run: |
           $fail = 0
-          foreach ($t in Get-ChildItem tests\mesh_*_test.py) {
-            if ($t.Name -eq "mesh_page_test.py") { continue }     # cdp_browser is POSIX-only
+          foreach ($t in @(Get-ChildItem tests\mesh_*_test.py) + @(Get-ChildItem tests\meshcore_*_test.py) + @(Get-Item tests\node_scan_test.py)) {
+            if ($t.Name -like "*page_test.py") { continue }      # cdp_browser is POSIX-only
             python $t.FullName > out.log 2>&1
             if ($LASTEXITCODE) { Write-Host "FAIL $($t.Name)"; Get-Content out.log -Tail 15; $fail = 1 } else { Write-Host "PASS $($t.Name)" }
           }

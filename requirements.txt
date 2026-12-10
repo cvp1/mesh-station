@@ -1,4 +1,5 @@
-# Mesh Station's one venv: the web server and the node's bridge share it.
+# Mesh Station's one venv: the web server and the node bridges share it.
 aiohttp>=3.14.4
-meshtastic>=2.7.11
-bleak>=0.22
+meshtastic>=2.7.11    # a Meshtastic node (mesh_bridge.py)
+meshcore>=2.3.17      # a MeshCore companion (meshcore_bridge.py)
+bleak>=0.22           # Bluetooth, for both and for the node picker's scan

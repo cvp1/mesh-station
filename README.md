@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Mesh Station: your Meshtastic node on every screen in the house" width="100%">
+  <img src="docs/images/banner.svg" alt="Mesh Station: your Meshtastic or MeshCore node on every screen in the house" width="100%">
 </p>
 
 <p align="center">
@@ -7,10 +7,11 @@
   <a href="#macos">macOS</a> ·
   <a href="#linux">Linux</a> ·
   <a href="#a-beginners-guide">Beginner's guide</a> ·
+  <a href="#meshcore">MeshCore</a> ·
   <a href="#when-something-isnt-working">Help</a>
 </p>
 
-Mesh Station puts your [Meshtastic](https://meshtastic.org) node on a web page.
+Mesh Station puts your [Meshtastic](https://meshtastic.org) or [MeshCore](https://meshcore.io) node on a web page.
 Plug the node into one computer, and every phone, tablet and laptop in the house
 can read the mesh, send messages, see who's out there on a map, and check how
 the mesh is doing, all from a browser. There's nothing to install on each device,
@@ -158,6 +159,43 @@ Tip: on a phone, use **Add to Home Screen** to get an app icon.
 Start menu › **Mesh Station (demo)** on Windows, or `./mesh-station --demo` on a
 Mac or Linux. It runs a simulated node, and nothing goes on the air.
 
+<a id="meshcore"></a>
+## MeshCore
+
+[MeshCore](https://meshcore.io) is a different LoRa mesh from Meshtastic.
+The two don't hear each other, so you pick the one your friends and neighbours
+use. Mesh Station drives either kind of node, one at a time.
+
+![A MeshCore companion in Mesh Station: its channels, the nodes it has heard, repeaters, and the map](docs/images/meshcore.png)
+
+**What you need:** a node running MeshCore's **companion** firmware (the kind
+that pairs with a phone app, not a repeater or room server). Install it with the
+[MeshCore Flasher](https://meshcore.io/flasher) in Chrome or Edge. Choose
+the **USB** companion to use the cable, or the **Bluetooth** one for Bluetooth,
+and Wi-Fi on boards that have it.
+
+**Connect it:**
+
+1. Close the MeshCore phone app, or turn off its Bluetooth. Like Meshtastic, a
+   companion talks to one app at a time.
+2. In Mesh Station, click **Look for nodes**.
+   - **Bluetooth:** your node shows as **MeshCore-*its name***, marked
+     *MeshCore*. Click **Use this**. Pair it in your computer's Bluetooth
+     settings first if it asks for a PIN.
+   - **USB:** USB can't tell which firmware a board runs, so the row asks. Click
+     **MeshCore**.
+   - **Wi-Fi:** open **Enter it yourself**, choose **MeshCore**, and type
+     `tcp:` plus its address and port 5000, e.g. `tcp:192.168.1.50:5000`.
+3. The MeshCore panel opens on your node. Next time Mesh Station connects to it
+   by itself. **Change node** switches back to a Meshtastic node, or to another
+   MeshCore one.
+
+**What you get:** channels and direct messages, every node your companion has
+heard, a map, and an **Advert** button that announces you to the mesh. For
+repeaters and room servers: log in, then check their status, battery,
+neighbours and clock, or send them commands. **Settings** has the node's name,
+location and radio, with the recommended USA/Canada preset one click away.
+
 ## When something isn't working
 
 | What you see | What to do |
@@ -168,6 +206,8 @@ Mac or Linux. It runs a simulated node, and nothing goes on the air.
 | The phone can't open the page | Make sure the phone is on the same Wi-Fi (not a guest network). On Windows, allow Mesh Station through the firewall on private networks. |
 | Messages show ✗ | No other node heard you. Check **Settings › LoRa › Region**, raise the antenna, or move the node near a window. Health shows what your node hears. |
 | I want the phone app back | Click **Switch off** in Mesh Station. That frees the node until you switch it on again. |
+| A MeshCore node on USB never connects | It needs the **USB** companion firmware. The Bluetooth build doesn't talk over the cable. Reflash it with the USB companion, or connect over Bluetooth. |
+| I picked the wrong firmware for a USB node | Click **Change node**, then pick the same board with the other button. |
 
 Still stuck? [Open an issue](https://github.com/cvp1/mesh-station/issues) and
 say what you see.
@@ -222,6 +262,24 @@ For more than one node, a lock, or MQTT, use a JSON file:
   (see the top of `addons/mesh.py`). Automatic traceroutes are off by default,
   because they transmit on their own.
 
+### MeshCore in a config file
+
+```json
+{"meshcore": {"port": "tcp:192.168.1.50:5000,ble:MeshCore-Ridge",
+              "presets": [{"label": "Local", "freq": 910.525, "bw": 62.5, "sf": 7, "cr": 5}],
+              "logins": {"a1b2c3d4e5f6": "~/.config/mesh-station/repeater-password"}}}
+```
+
+`port` tries Wi-Fi first and falls back to Bluetooth. `logins` keeps a
+repeater's password in a file, read only when you log in. Or use
+`./mesh-station --kind meshcore --node /dev/ttyUSB0`, and
+`./mesh-station --demo --kind meshcore` for a simulated companion. A config
+names one kind of node: a `mesh` block (Meshtastic) or a `meshcore` block, not both.
+
+`tools/meshcore_wifi.py /dev/ttyUSB0` puts a companion with Wi-Fi on your
+network from its USB port, without showing the password. Note that its TCP
+port has no login, so use a network you trust.
+
 ### Where things are kept
 
 `~/.local/state/mesh-station/` (Windows: `%LOCALAPPDATA%\MeshStation`): the
@@ -239,7 +297,7 @@ thirty, so a monitor can tell you.
 
 ### How it relates to Ranch Radio
 
-Mesh Station is the Mesh tab of [Ranch Radio](https://github.com/cvp1/ranch-radio)
+Mesh Station is the Mesh and MeshCore tabs of [Ranch Radio](https://github.com/cvp1/ranch-radio)
 (a browser control panel for ham radio transceivers) on its own, for people who
 want the mesh without a radio station around it. The engine, the page's Mesh
 panel and their tests are Ranch Radio's files, unchanged: `VENDORED` records each
@@ -266,5 +324,5 @@ Windows: `app\windows\build.ps1` builds `MeshStation.exe` and the installer
 
 ## License
 
-MIT. Meshtastic® is a registered trademark of Meshtastic LLC; Mesh Station is
-an independent project.
+MIT. Meshtastic® is a registered trademark of Meshtastic LLC. Mesh Station is
+an independent project, not affiliated with Meshtastic or MeshCore.

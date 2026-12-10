@@ -15,3 +15,7 @@
 .mesh-station .ms-node .ms-what span { font-size: 12px; opacity: .65; }
 .mesh-station .ms-manual summary { cursor: pointer; opacity: .8; margin-top: 8px; }
 .mesh-station .ms-foot { margin-top: 18px; }
+.mesh-station .ms-node .ms-kind { line-height: 1.5; }
+.mesh-station .ms-node .ms-ask { font-size: 12px; opacity: .65; }
+.mesh-station #ms-kind { background: transparent; color: inherit; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 6px 8px; }
+.mesh-station #ms-addons .panel { min-height: calc(100vh - 90px); }

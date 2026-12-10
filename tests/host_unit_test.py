@@ -70,5 +70,46 @@ with mock.patch.object(ms, "FROZEN", True), mock.patch("runpy.run_path", lambda 
     check("  only the bridge ran", [os.path.basename(p) for p in ran], ["mesh_bridge.py"])
 check("not packaged: never a child script", ms.child_script(["python", str(ms.HERE / "mesh_bridge.py")]), False)
 
+# --- which kind of node: config, --kind, the picked node.json
+import json as _json  # noqa: E402
+import tempfile  # noqa: E402
+
+
+def load(argv, conf=None, saved=None):
+    d = tempfile.mkdtemp()
+    if saved is not None:
+        with open(os.path.join(d, "node.json"), "w") as f:
+            _json.dump(saved, f)
+    if conf is not None:
+        with open(os.path.join(d, "c.json"), "w") as f:
+            _json.dump(conf, f)
+        argv = ["--config", os.path.join(d, "c.json"), *argv]
+    args = ms.parser().parse_args([*argv, "--state-dir", d])
+    try:
+        return ms.load_config(args), args
+    except SystemExit as e:
+        return str(e), args
+
+
+cfg, _ = load(["--node", "tcp:10.0.0.5:5000", "--kind", "meshcore"])
+check("--kind meshcore --node: a meshcore block", (ms.node_kind(cfg), cfg["meshcore"]["port"]), ("meshcore", "tcp:10.0.0.5:5000"))
+cfg, _ = load([], conf={"meshcore": {"port": "/dev/ttyUSB0", "presets": []}})
+check("a config's meshcore block names the kind", ms.node_kind(cfg), "meshcore")
+err, _ = load([], conf={"mesh": {"port": "/dev/a"}, "meshcore": {"port": "/dev/b"}})
+check("both kinds named: refused, saying one at a time", "one node kind at a time" in err, True)
+cfg, args = load([], saved={"port": "ble:NODE_1"})
+check("a pick from before MeshCore (no kind): Meshtastic", (ms.node_kind(cfg), args.picked), ("meshtastic", True))
+cfg, args = load([], saved={"port": "ble:MeshCore-Ridge", "kind": "meshcore"})
+check("a MeshCore pick comes back as MeshCore", (ms.node_kind(cfg), cfg["meshcore"]["port"]), ("meshcore", "ble:MeshCore-Ridge"))
+cfg, args = load([], saved={"port": "ble:X", "kind": "reticulum"})
+check("a pick of a kind we don't drive: the picker", (ms.node_kind(cfg), args.picked), (None, False))
+err, _ = load(["--node", "/dev/a", "--kind", "meshcore", "--key", "A=/x"])
+check("--key with a MeshCore node: refused", "--key is for a Meshtastic" in err, True)
+cfg, _ = load(["--node", "/dev/a", "--kind", "meshcore"], conf={"mesh": {"port": "/dev/b", "keys": []}})
+check("--kind over the config's Meshtastic node: one node, MeshCore", (ms.node_kind(cfg), (cfg.get("mesh") or {}).get("port")),
+      ("meshcore", None))
+cfg, _ = load(["--demo", "--kind", "meshcore"])
+check("--demo --kind meshcore: the MeshCore stand-in", os.path.basename(cfg["meshcore"]["bridge"]), "fake_meshcore_bridge.py")
+
 print("\nPASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

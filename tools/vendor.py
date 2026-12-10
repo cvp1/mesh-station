@@ -35,6 +35,11 @@ FILES = [
     "tests/mesh_convs_test.py", "tests/mesh_stats_test.py", "tests/mesh_names_test.py",
     "tests/mesh_kept_nodes_test.py", "tests/mesh_resend_test.py", "tests/mesh_auto_trace_test.py",
     "tests/mesh_scan_test.py",
+    # MeshCore (2026-12-10): Ranch Radio's MeshCore tab is an add-on panel (static/addons.js)
+    "meshcore_bridge.py", "addons/meshcore.py", "static/addons.js", "static/addons/meshcore.js",
+    "static/addons/meshcore.css",
+    "tests/fake_meshcore_bridge.py", "tests/meshcore_bridge_logic_test.py", "tests/meshcore_bridge_test.py",
+    "tests/meshcore_wifi_first_test.py", "tests/meshcore_wifi_test.py", "tools/meshcore_wifi.py",
 ]
 
 # Copied, then each (old, new) replaced exactly once.
@@ -61,8 +66,20 @@ _NOMESH_OLD = '''        check("no mesh on the server: no panel", b.js(f"({VISIB
 _NOMESH_NEW = '''        check("no mesh on the server: no panel", b.js(f"({VISIBLE})('#mesh')"), False)
         check("  the node picker instead (Mesh Station)", bool(b.wait(f"({VISIBLE})('#ms-setup')")), True)
 '''
+# The MeshCore tests start Ranch Radio's radio server with the add-on; here, this server
+# with the same {"meshcore": {...}} file as its config.
+_MC_PAGE_OLD = '''server = subprocess.Popen([sys.executable, "server.py", "--sim", "--no-audio", "--listen", str(web),
+                           "--rigctl-port", "0", "--addons", CFG, "--addons-state", os.path.join(TMP, "state.json")],'''
+_MC_PAGE_NEW = '''server = subprocess.Popen([sys.executable, "mesh_station.py", "--config", CFG, "--listen", "127.0.0.1",
+                           "--http-port", str(web), "--state-dir", TMP],   # Mesh Station (tools/vendor.py patch)'''
+_MC_ADDON_OLD = '''    p = subprocess.Popen([sys.executable, "server.py", "--sim", "--no-audio", "--listen", str(WEB),
+                          "--rigctl-port", "0", "--addons", CFG, "--addons-state", STATE],'''
+_MC_ADDON_NEW = '''    p = subprocess.Popen([sys.executable, "mesh_station.py", "--config", CFG, "--listen", "127.0.0.1",
+                          "--http-port", str(WEB), "--state-dir", os.path.dirname(STATE)],   # Mesh Station (vendor.py patch)'''
 PATCHED = {
     "tests/mesh_page_test.py": [(_START_OLD, _START_NEW), (_NOMESH_OLD, _NOMESH_NEW)],
+    "tests/meshcore_page_test.py": [(_MC_PAGE_OLD, _MC_PAGE_NEW)],
+    "tests/meshcore_addon_test.py": [(_MC_ADDON_OLD, _MC_ADDON_NEW)],
 }
 
 

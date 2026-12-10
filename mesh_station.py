@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
-"""Mesh Station: a Meshtastic node on a browser page, on its own.
+"""Mesh Station: a Meshtastic or MeshCore node on a browser page, on its own.
 
-The Mesh tab of Ranch Radio (github.com/cvp1/ranch-radio) without the radio
-station around it. Plug a Meshtastic node into this machine (USB), or name
-one on Bluetooth or Wi-Fi, and any phone, tablet or laptop on the LAN gets
-its channels, direct messages, node list, map, Health view and settings.
+The Mesh and MeshCore tabs of Ranch Radio (github.com/cvp1/ranch-radio)
+without the radio station around them. Plug a node into this machine (USB),
+or name one on Bluetooth or Wi-Fi, and any phone, tablet or laptop on the
+LAN gets its channels, direct messages, node list, map and settings.
 
     mesh-station                                     # the page asks which node (first run)
     mesh-station --node /dev/cu.usbmodem1101         # USB (Windows: COM5)
     mesh-station --node usb:1A2B3C4D5E6F7A8B         # USB by serial number
     mesh-station --node ble:MyNode_1a2b              # Bluetooth
     mesh-station --node tcp:192.168.1.50             # a node on Wi-Fi
-    mesh-station --demo                              # no node: a simulated one
+    mesh-station --kind meshcore --node tcp:192.168.1.50:5000   # a MeshCore companion on Wi-Fi
+    mesh-station --demo [--kind meshcore]            # no node: a simulated one
     mesh-station --config mesh-station.json          # everything in a file
 
-The engine (mesh.py and its bridge) is Ranch Radio's, byte for byte; see
+The engines (mesh.py, addons/meshcore.py and their bridges) are Ranch Radio's, byte for byte; see
 VENDORED and tools/vendor.py. This file is only the host: the web server,
 the page's WebSocket, /healthz, the operator lock and the first-run node
 picker. It gives the engine the three things a Ranch Radio station gives
 it: notice(), _send() and _broadcast().
 
-Which node, first found wins: --demo, --node, the config file's mesh.port,
-then the one picked on the page (kept in the state dir as node.json). With
-none, the page opens on the picker.
+Which node, first found wins: --demo, --node (with --kind), the config
+file's mesh.port or meshcore.port, then the one picked on the page (kept in
+the state dir as node.json, with its kind). With none, the page opens on the
+picker. One node, of one kind, at a time.
 
 Config file (JSON; every field optional):
     {"name": "Ranch Mesh", "listen": "0.0.0.0", "http_port": 8740,
@@ -31,7 +33,8 @@ Config file (JSON; every field optional):
      "mesh": {"port": "...", "keys": ["MyChan=~/.config/mesh-station/keys/mychan"], ...}}
 "mesh" takes everything Ranch Radio's station.json "mesh" block takes (see
 addons/mesh.py): several nodes ("radios"), the MQTT feed and uplink,
-auto_trace, auto_resend.
+auto_trace, auto_resend. A MeshCore node is a "meshcore" block instead, as
+Ranch Radio's add-on takes it (addons/meshcore.py): port, presets, logins.
 
 Runs on macOS, Linux and Windows (on Windows also as the packaged app,
 app/windows/: there sys.executable is the app itself, and it runs the
@@ -56,15 +59,28 @@ FROZEN = bool(getattr(sys, "frozen", False))
 HERE = pathlib.Path(getattr(sys, "_MEIPASS", None) or pathlib.Path(__file__).resolve().parent)
 # The scripts the packaged app runs as its own children (the engine starts the
 # bridge as [python, script, ...], and the app is its own python).
-CHILD_SCRIPTS = ("mesh_bridge.py", "mesh_scan.py", "tests/fake_mesh_bridge.py", "tests/fake_mesh_scan.py")
+CHILD_SCRIPTS = ("mesh_bridge.py", "mesh_scan.py", "meshcore_bridge.py", "node_scan.py", "tests/fake_mesh_bridge.py",
+                 "tests/fake_mesh_scan.py", "tests/fake_meshcore_bridge.py", "tests/fake_node_scan.py")
+# The two kinds of node: the config block (and add-on) each is, its bridge, its history file.
+# Meshtastic is Ranch Radio's Mesh tab (addons/mesh.py); MeshCore its MeshCore tab (addons/meshcore.py).
+KINDS = {"meshtastic": {"block": "mesh", "bridge": "mesh_bridge.py", "log": "mesh.jsonl", "label": "Meshtastic"},
+         "meshcore": {"block": "meshcore", "bridge": "meshcore_bridge.py", "log": "meshcore.jsonl", "label": "MeshCore"}}
 DEFAULT_HTTP_PORT = 8740
-NODE_FILE = "node.json"         # the node picked on the page: {"port", "name"}
+NODE_FILE = "node.json"         # the node picked on the page: {"port", "name", "kind"}
 SCAN_WAIT_S = 30
 PORT_MAX = 200
 # One node spec: a device path, COMn, usb:SERIAL, ble:NAME or tcp:HOST[:PORT]; comma-separated.
 _ONE = r"(/dev/[A-Za-z0-9._/-]+|COM\d{1,3}|usb:[A-Za-z0-9]{1,40}|ble:[A-Za-z0-9_-]{1,40}|tcp:[A-Za-z0-9.:\[\]-]{1,100})"
 PORT_SPEC = re.compile(rf"{_ONE}(,{_ONE}){{0,3}}")
 log = logging.getLogger("mesh-station")
+
+
+def node_kind(cfg):
+    """The kind of node the config names (its block has a port), or None."""
+    for kind, k in KINDS.items():
+        if ((cfg.get(k["block"]) or {}) if isinstance(cfg.get(k["block"]), dict) else {}).get("port"):
+            return kind
+    return None
 
 
 def default_state_dir():
@@ -146,7 +162,7 @@ async def run_scan(python, script=None):
     proc = None
     try:
         proc = await asyncio.create_subprocess_exec(
-            python, script or str(HERE / "mesh_scan.py"), "--ble-seconds=8", stdin=asyncio.subprocess.DEVNULL,
+            python, script or str(HERE / "node_scan.py"), "--ble-seconds=8", stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         raw, _ = await asyncio.wait_for(proc.communicate(), SCAN_WAIT_S)
         d = json.loads(raw)
@@ -179,28 +195,49 @@ class Host:
         self.picked = False           # the node came from the page's picker (node.json), so the page may change it
         self._scanning = False
         self._starting = asyncio.Lock()
-        # The config's mesh block without its node: what a node picked on the page runs with.
-        self.base_mesh = {k: v for k, v in (cfg.get("mesh") or {}).items() if k != "port"}
-        self.scan_script = os.environ.get("MESH_STATION_SCAN") or str(HERE / "mesh_scan.py")   # tests: a stand-in
-        mesh = cfg.get("mesh") or {}
-        if mesh.get("port"):
-            self._load(mesh)
+        self.kind = None              # "meshtastic" or "meshcore" once a node is loaded
+        # Each kind's config block without its node: what a node picked on the page runs with.
+        self.base = {k: {x: v for x, v in (cfg.get(d["block"]) or {}).items() if x != "port"} for k, d in KINDS.items()}
+        self.scan_script = os.environ.get("MESH_STATION_SCAN") or str(HERE / "node_scan.py")   # tests: a stand-in
+        kind = node_kind(cfg)
+        if kind:
+            self._load(kind, cfg[KINDS[kind]["block"]])
 
-    def _load(self, mesh):
+    @property
+    def block(self):
+        """The add-on's name (and config block): "mesh" or "meshcore"; None before a node."""
+        return KINDS[self.kind]["block"] if self.kind else None
+
+    def _load(self, kind, opts):
         from addons import Addons
-        mesh = dict(mesh)
-        mesh["port"] = windows_ports(mesh["port"])
+        k = KINDS[kind]
+        opts = dict(opts)
+        if kind == "meshtastic":
+            opts["port"] = windows_ports(opts["port"])
+            opts.setdefault("scan", str(HERE / "mesh_scan.py"))
         # This app's own files, never Ranch Radio's (two apps must not share a log).
-        mesh.setdefault("log", os.path.join(self.state_dir, "mesh.jsonl"))
-        mesh.setdefault("python", self.python)
-        mesh.setdefault("bridge", str(HERE / "mesh_bridge.py"))
-        mesh.setdefault("scan", str(HERE / "mesh_scan.py"))
-        self.cfg["mesh"] = mesh
-        self.addons = Addons(self, {"mesh": mesh}, os.path.join(self.state_dir, "state.json"))
+        opts.setdefault("log", os.path.join(self.state_dir, k["log"]))
+        opts.setdefault("python", self.python)
+        opts.setdefault("bridge", str(HERE / k["bridge"]))
+        for other in KINDS.values():
+            self.cfg.pop(other["block"], None)
+        self.cfg[k["block"]] = opts
+        self.kind = kind
+        self.addons = Addons(self, {k["block"]: opts}, os.path.join(self.state_dir, "state.json"))
 
     @property
     def error(self):
-        return self.addons.items["mesh"]["error"] if self.addons else None
+        return self.addons.items[self.block]["error"] if self.addons else None
+
+    def nodes(self):
+        """[{id, label, connected, error}] for /healthz, whichever kind."""
+        a = self.addons.get(self.block) if self.addons else None
+        if a is None:
+            return []
+        if hasattr(a, "radios"):
+            return a.radios()
+        return [{"id": "", "label": KINDS[self.kind]["label"], "connected": bool(getattr(a, "connected", False)),
+                 "error": getattr(a, "error", None)}]
 
     # --- the engine's three calls
 
@@ -225,15 +262,17 @@ class Host:
     # --- the page
 
     def config(self):
-        return {"name": self.cfg.get("name", "Mesh Station"), "mesh": bool(self.addons and self.addons.get("mesh")),
+        return {"name": self.cfg.get("name", "Mesh Station"),
+                "mesh": bool(self.kind == "meshtastic" and self.addons.get("mesh")), "kind": self.kind,
                 "setup": self.addons is None, "picked": self.picked,
-                "port": (self.cfg.get("mesh") or {}).get("port"), "error": self.error,
+                "port": (self.cfg.get(self.block) or {}).get("port") if self.block else None, "error": self.error,
+                "addons": self.addons.describe() if self.kind == "meshcore" else [],
                 "platform": sys.platform, "app": FROZEN}
 
     def hello(self, ws):
         return json.dumps({"t": "hello", "config": self.config(),
                            "role": getattr(ws, "rr_role", "operator"),
-                           "mesh": self.addons.own_snapshot("mesh") if self.addons else None,
+                           "mesh": self.addons.own_snapshot("mesh") if self.kind == "meshtastic" else None,
                            "addons": self.addons.snapshot() if self.addons else {}})
 
     async def handle(self, ws):
@@ -291,6 +330,10 @@ class Host:
     async def _setup_use(self, ws, m):
         port = str(m.get("port") or "").strip()
         name = str(m.get("name") or "").strip()[:40]
+        kind = m.get("kind") or "meshtastic"
+        if kind not in KINDS:
+            self.notice("Not a kind of node: Meshtastic or MeshCore.", "warn", ws)
+            return
         if self.addons is not None:
             self.notice("A node is already in use; change it first.", "warn", ws)
             return
@@ -299,17 +342,17 @@ class Host:
             return
         async with self._starting:
             try:
-                self._load({**self.base_mesh, "port": port})
+                self._load(kind, {**self.base[kind], "port": port})
             except ValueError as e:
-                self.addons = None
+                self.addons, self.kind = None, None
                 self.notice(str(e), "warn", ws)
                 return
             if self.error:
-                err, self.addons = self.error, None
+                err, self.addons, self.kind = self.error, None, None
                 self.notice(f"That node did not load: {err}", "warn", ws)
                 return
             self.picked = True
-            self._save_node({"port": port, "name": name})
+            self._save_node({"port": port, "name": name, "kind": kind})
             await self.addons.start()
         for c in list(self.clients):
             await self._send(c, self.hello(c))
@@ -321,8 +364,9 @@ class Host:
         async with self._starting:
             if self.addons is not None:
                 await self.addons.stop()
-            self.addons, self.picked = None, False
-            self.cfg.pop("mesh", None)
+            if self.block:
+                self.cfg.pop(self.block, None)
+            self.addons, self.picked, self.kind = None, False, None
             self._save_node(None)
         for c in list(self.clients):
             await self._send(c, self.hello(c))
@@ -377,10 +421,9 @@ def make_app(host, args):
     def facts():
         if host.addons is None:
             return {"nodes": [], "on": False, "setup": True, "error": None}, ["no node picked yet"]
-        mesh = host.addons.get("mesh")
-        radios = mesh.radios() if mesh else []
-        return ({"nodes": radios, "on": host.addons.is_on("mesh"), "setup": False, "error": host.error},
-                host.addons.degraded() + ([f"mesh: {host.error}"] if host.error else []))
+        return ({"nodes": host.nodes(), "kind": host.kind, "on": host.addons.is_on(host.block), "setup": False,
+                 "error": host.error},
+                host.addons.degraded() + ([f"{host.block}: {host.error}"] if host.error else []))
 
     r = app.router
     r.add_get("/", index)
@@ -426,32 +469,48 @@ def load_config(args):
             raise SystemExit(f"mesh-station: {args.config}: {e}") from e
         if not isinstance(cfg, dict):
             raise SystemExit(f"mesh-station: {args.config}: not a JSON object")
-    mesh = dict(cfg.get("mesh") or {})
+    for k in KINDS.values():
+        if cfg.get(k["block"]) is not None and not isinstance(cfg[k["block"]], dict):
+            raise SystemExit(f"mesh-station: {args.config}: \"{k['block']}\" is not an object")
+    if sum(bool((cfg.get(k["block"]) or {}).get("port")) for k in KINDS.values()) > 1:
+        raise SystemExit("mesh-station: the config names a Meshtastic node (\"mesh\") and a MeshCore node "
+                         "(\"meshcore\"); one node kind at a time")
+    kind = args.kind or node_kind(cfg) or "meshtastic"
+    block = KINDS[kind]["block"]
+    node = dict(cfg.get(block) or {})
     args.picked = False
     if args.demo:
-        # A simulated node (tests/fake_mesh_bridge.py, Ranch Radio's own stand-in):
-        # same protocol, nothing on the air.
-        mesh.update({"port": "demo", "bridge": str(HERE / "tests" / "fake_mesh_bridge.py"),
-                     "scan": str(HERE / "tests" / "fake_mesh_scan.py")})
-        mesh.setdefault("log", os.path.join(state_dir, "demo", "mesh.jsonl"))
+        # A simulated node (Ranch Radio's own stand-ins, tests/fake_*_bridge.py): same protocol, nothing on the air.
+        node.update({"port": "demo", "bridge": str(HERE / "tests" / ("fake_" + KINDS[kind]["bridge"]))})
+        if kind == "meshtastic":
+            node["scan"] = str(HERE / "tests" / "fake_mesh_scan.py")
+        node.setdefault("log", os.path.join(state_dir, "demo", KINDS[kind]["log"]))
         cfg.setdefault("name", "Mesh Station (demo)")
     elif args.node:
-        mesh["port"] = args.node
-    elif not mesh.get("port"):
+        node["port"] = args.node
+    elif not node_kind(cfg):
         try:
             with open(os.path.join(state_dir, NODE_FILE)) as f:
                 saved = json.load(f)
-            if isinstance(saved, dict) and PORT_SPEC.fullmatch(str(saved.get("port", ""))):
-                mesh["port"] = saved["port"]
+            if (isinstance(saved, dict) and PORT_SPEC.fullmatch(str(saved.get("port", "")))
+                    and saved.get("kind", "meshtastic") in KINDS):
+                kind = saved.get("kind", "meshtastic")       # a pick from before MeshCore was offered is Meshtastic
+                block = KINDS[kind]["block"]
+                node = {**(cfg.get(block) or {}), "port": saved["port"]}
                 args.picked = True
         except FileNotFoundError:
             pass
         except (OSError, ValueError) as e:
             log.warning("%s not read (%s): the page will ask for the node", NODE_FILE, e)
-    for k in args.key:
-        mesh.setdefault("keys", []).append(k)
-    if mesh:
-        cfg["mesh"] = mesh
+    if args.key:
+        if kind != "meshtastic":
+            raise SystemExit("mesh-station: --key is for a Meshtastic node's channel keys")
+        node.setdefault("keys", []).extend(args.key)
+    for k in KINDS.values():
+        if k["block"] != block and (cfg.get(k["block"]) or {}).get("port"):
+            cfg[k["block"]] = {x: v for x, v in cfg[k["block"]].items() if x != "port"}
+    if node:
+        cfg[block] = node
     if args.name:
         cfg["name"] = args.name
     if args.auth:
@@ -472,6 +531,7 @@ def parser():
     p.add_argument("--config", help="a JSON config file (see the module docstring)")
     p.add_argument("--node", help="the node: a serial port, usb:SERIAL, ble:NAME or tcp:HOST[:PORT]; "
                                   "comma-separate to try in order. None: the page asks")
+    p.add_argument("--kind", choices=tuple(KINDS), help="the node's firmware: meshtastic (default) or meshcore")
     p.add_argument("--demo", action="store_true", help="a simulated node: try the page with no hardware")
     p.add_argument("--key", action="append", default=[], metavar="NAME=FILE",
                    help="a private channel's key file, to check the node's key against (never sent to a page)")
@@ -516,7 +576,7 @@ def main(argv=None):
         print(json.dumps(out, indent=1))
         return
     host, app, args = build(argv)
-    node = (host.cfg.get("mesh") or {}).get("port") or "none yet: pick one on the page"
+    node = ((host.cfg.get(host.block) or {}).get("port") if host.block else None) or "none yet: pick one on the page"
     log.info("Mesh Station on http://%s:%d/ (node %s)", args.listen, args.http_port, node)
     web.run_app(app, host=args.listen, port=args.http_port, print=None)
 

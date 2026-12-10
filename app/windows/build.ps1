@@ -17,25 +17,38 @@ if ($LASTEXITCODE) { throw "pip failed" }
 & $Py -m PyInstaller --noconfirm --distpath build\dist --workpath build\work app\windows\MeshStation.spec
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 
-# Smoke test: the packaged app serves, and runs the (simulated) node's bridge as its own child.
+# Smoke tests: the packaged app serves, and runs each kind of (simulated) node's bridge as its
+# own child; and the MeshCore library is really inside (its bridge tries a real TCP connect).
 $Exe = "build\dist\MeshStation\MeshStation.exe"
-$State = Join-Path $env:TEMP "meshstation-smoke"
-$p = Start-Process -FilePath $Exe -ArgumentList "--demo","--no-tray","--no-window","--http-port","18740","--state-dir",$State -PassThru
-$ok = $false
-for ($i = 0; $i -lt 60; $i++) {
-  Start-Sleep -Seconds 1
-  try {
-    $h = Invoke-RestMethod http://127.0.0.1:18740/healthz
-    if ($h.nodes.Count -gt 0 -and $h.nodes[0].connected) { $ok = $true; break }
-  } catch { }
+function Smoke($Kind, $Port) {
+  $State = Join-Path $env:TEMP "meshstation-smoke-$Kind"
+  $p = Start-Process -FilePath $Exe -ArgumentList "--demo","--kind",$Kind,"--no-tray","--no-window","--http-port",$Port,"--state-dir",$State -PassThru
+  $ok = $false
+  for ($i = 0; $i -lt 60; $i++) {
+    Start-Sleep -Seconds 1
+    try {
+      $h = Invoke-RestMethod "http://127.0.0.1:$Port/healthz"
+      if ($h.nodes.Count -gt 0 -and $h.nodes[0].connected -and $h.kind -eq $Kind) { $ok = $true; break }
+    } catch { }
+  }
+  Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+  Get-Process MeshStation -ErrorAction SilentlyContinue | Stop-Process -Force
+  if (-not $ok) {
+    Get-Content (Join-Path $State "mesh-station.log") -ErrorAction SilentlyContinue | Select-Object -Last 40
+    throw "smoke test: the packaged $Kind demo node did not connect"
+  }
+  Write-Host "smoke test: ok (the packaged $Kind demo node connected)"
 }
-Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-Get-Process MeshStation -ErrorAction SilentlyContinue | Stop-Process -Force
-if (-not $ok) {
-  Get-Content (Join-Path $State "mesh-station.log") -ErrorAction SilentlyContinue | Select-Object -Last 40
-  throw "smoke test: the packaged app's demo node did not connect"
-}
-Write-Host "smoke test: ok (the packaged demo node connected)"
+Smoke "meshtastic" 18740
+Smoke "meshcore" 18741
+
+$Out = Join-Path $env:TEMP "meshstation-mc-lib.txt"
+$Bridge = (Resolve-Path "build\dist\MeshStation\_internal\meshcore_bridge.py").Path
+$p = Start-Process -FilePath $Exe -ArgumentList "`"$Bridge`"","tcp:127.0.0.1:9" -RedirectStandardOutput $Out -PassThru -Wait
+$line = Get-Content $Out -ErrorAction SilentlyContinue | Select-Object -First 1
+Write-Host "meshcore bridge (packaged): $line"
+if ($line -notmatch '"ev": "status"' -or $line -match "No module named") { throw "smoke test: the packaged MeshCore bridge did not run its library" }
+Write-Host "smoke test: ok (the packaged MeshCore library ran)"
 
 $Iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $Iscc) { throw "Inno Setup 6 not found (choco install innosetup)" }

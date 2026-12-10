@@ -9,13 +9,14 @@ ROOT = os.path.abspath(os.path.join(SPECPATH, "..", ".."))
 WIN = sys.platform == "win32"
 
 datas = [(os.path.join(ROOT, "static"), "static")]
-for f in ("mesh_bridge.py", "mesh_scan.py", "mesh_feed.py", "mesh_uplink.py"):
+for f in ("mesh_bridge.py", "mesh_scan.py", "mesh_feed.py", "mesh_uplink.py", "meshcore_bridge.py", "node_scan.py"):
     datas.append((os.path.join(ROOT, f), "."))
-for f in ("fake_mesh_bridge.py", "fake_mesh_scan.py"):
+for f in ("fake_mesh_bridge.py", "fake_mesh_scan.py", "fake_meshcore_bridge.py", "fake_node_scan.py"):
     datas.append((os.path.join(ROOT, "tests", f), "tests"))
-binaries, hidden = [], ["mesh", "mesh_convs", "mesh_stats", "webguard", "addons", "addons.mesh"]
-# What the bridge and the scan import (not seen by analysis: they run from files).
-for pkg in ["meshtastic", "bleak", "serial", "pubsub", "google.protobuf", "yaml", "tabulate", "packaging"] + \
+binaries, hidden = [], ["mesh", "mesh_convs", "mesh_stats", "webguard", "addons", "addons.mesh", "addons.meshcore"]
+# What the bridges and the scan import (not seen by analysis: they run from files).
+for pkg in ["meshtastic", "meshcore", "bleak", "serial", "serial_asyncio_fast", "pycayennelpp", "Crypto",
+            "pubsub", "google.protobuf", "yaml", "tabulate", "packaging"] + \
            (["winrt", "pystray", "PIL"] if WIN else []):
     try:
         d, b, h = collect_all(pkg)

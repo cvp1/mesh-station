@@ -3,8 +3,8 @@
 
     CHROME=/path/to/chrome .venv/bin/python tools/screenshots.py [docs/images]
 
-Writes hero.png (the page), picker.png (first run), phone.png, health.png
-and map.png.
+Writes hero.png (the page), picker.png (first run), phone.png, health.png,
+map.png and meshcore.png.
 """
 import base64
 import json
@@ -26,7 +26,7 @@ CHROME = os.environ.get("CHROME") or shutil.which("chromium") or shutil.which("g
 TMP = tempfile.mkdtemp(prefix="meshshots-")
 WEB, CDP = testkit.free_port(), testkit.free_port()
 ENV = dict(os.environ, FAKE_MESH_BURST="1", MESH_HEALTH_EVERY_S="0.3", MESH_ACK_WAIT_S="2",
-           MESH_SELF_NEIGHBORS_FIRST_S="3600", MESH_STATION_SCAN=os.path.join(ROOT, "tests", "fake_mesh_scan.py"))
+           MESH_SELF_NEIGHBORS_FIRST_S="3600", MESH_STATION_SCAN=os.path.join(ROOT, "tests", "fake_node_scan.py"))
 
 
 def start(*args):
@@ -100,6 +100,15 @@ try:
         b.goto(url)
         b.wait("document.querySelector('#mesh-state')?.textContent === 'Connected'")
         shot(b, "phone.png", 390, 844, mobile=True)
+    finally:
+        stop(p)
+
+    p = start("--demo", "--kind", "meshcore", "--name", "Mesh Station", "--state-dir", os.path.join(TMP, "mc"))
+    try:
+        b.goto(f"http://127.0.0.1:{WEB}/")
+        b.wait("document.querySelector('#ms-addons .addon-meshcore .mc-name')?.textContent === 'TestNode'")
+        time.sleep(2)
+        shot(b, "meshcore.png", 1440, 900)
     finally:
         stop(p)
 finally:

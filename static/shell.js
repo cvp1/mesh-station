@@ -12,6 +12,7 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
   let backoff = 500;
   let unread = 0;
   let scanning = false;
+  const KIND = { meshtastic: "Meshtastic", meshcore: "MeshCore" };
   const baseTitle = document.title;
 
   function setConn(ok) {
@@ -37,6 +38,7 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
     const on = !!cfg.setup;
     $("#ms-setup").hidden = !on;
     $("#ms-change").hidden = on || !cfg.picked;
+    $("#ms-addons").hidden = on || cfg.kind !== "meshcore";
     if (on) {
       $("#mesh").hidden = true;
       if (cfg.app) $("#ms-foot").textContent = "No node yet? Start menu › Mesh Station (demo) tries it with a simulated one.";
@@ -48,29 +50,35 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
     scanning = false;
     $("#ms-scan").disabled = false;
     $("#ms-scan").textContent = "Look again";
+    // Bluetooth says which firmware a node runs (node_scan.py); a row from an
+    // older scan without a kind is Meshtastic. USB can't tell: the row asks.
     const rows = [
-      ...(out.ble || []).filter((r) => r.port).map((r) => ({ kind: "Bluetooth", port: r.port, name: r.name,
-        detail: r.rssi != null ? `signal ${r.rssi} dBm` : "" })),
-      ...(out.usb || []).map((r) => ({ kind: "USB", port: r.port, name: r.name || r.device,
+      ...(out.ble || []).filter((r) => r.port).map((r) => ({ link: "Bluetooth", port: r.port, name: r.name,
+        kind: r.kind || "meshtastic", detail: r.rssi != null ? `signal ${r.rssi} dBm` : "" })),
+      ...(out.usb || []).map((r) => ({ link: "USB", port: r.port, name: r.name || r.device, kind: r.kind || null,
         detail: [r.maker, r.device].filter(Boolean).join(" · ") })),
     ];
     const errs = Object.entries(out.errors || {}).map(([k, v]) => `${k}: ${v}`);
     $("#ms-scan-note").textContent = rows.length
       ? `${rows.length} found${errs.length ? ` (${errs.join("; ")})` : ""}`
       : `Nothing found.${errs.length ? ` ${errs.join("; ")}.` : ""} Check the cable or that Bluetooth is on, then look again.`;
+    const buttons = (r, i) => (r.kind
+      ? `<button class="chip on" type="button" data-use="${i}" data-kind="${esc(r.kind)}">Use this</button>`
+      : `<span class="ms-ask">Its firmware:</span>` + Object.entries(KIND).map(([k, label]) =>
+        `<button class="chip on" type="button" data-use="${i}" data-kind="${k}" title="Use it as a ${label} node">${label}</button>`).join(""));
     $("#ms-found").innerHTML = rows.map((r, i) =>
-      `<div class="ms-node"><span class="ms-kind">${esc(r.kind)}</span>` +
+      `<div class="ms-node"><span class="ms-kind">${esc(r.link)}${r.kind ? `<br>${esc(KIND[r.kind] || r.kind)}` : ""}</span>` +
       `<span class="ms-what"><b>${esc(r.name || r.port)}</b><span>${esc(r.detail)}</span></span>` +
-      `<button class="chip on" type="button" data-use="${i}">Use this</button></div>`).join("");
+      buttons(r, i) + `</div>`).join("");
     for (const b of document.querySelectorAll("#ms-found [data-use]")) {
       const r = rows[+b.dataset.use];
-      b.onclick = () => use(r.port, r.name);
+      b.onclick = () => use(r.port, r.name, b.dataset.kind);
     }
   }
 
-  function use(port, name) {
+  function use(port, name, kind) {
     $("#ms-scan-note").textContent = `Connecting to ${name || port}…`;
-    send({ t: "setup_use", port, name: name || "" });
+    send({ t: "setup_use", port, name: name || "", kind: kind || "meshtastic" });
   }
 
   $("#ms-scan").onclick = () => {
@@ -84,7 +92,7 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
   $("#ms-manual-form").onsubmit = (e) => {
     e.preventDefault();
     const v = $("#ms-port").value.trim();
-    if (v) use(v, "");
+    if (v) use(v, "", $("#ms-kind").value);
   };
   $("#ms-change").onclick = () => {
     if (confirm("Disconnect this node and pick another?")) send({ t: "setup_change" });
@@ -102,7 +110,8 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
         $("#st-name").textContent = cfg.name || "Mesh Station";
         problem(cfg.error);
         setup(cfg);
-        if (!cfg.setup) mesh.hello(m.mesh, cfg);
+        if (!cfg.setup) mesh.hello(m.mesh, cfg);           // a MeshCore node: cfg.mesh is false, the Mesh panel hides
+        if (cfg.kind === "meshcore") addons.hello(cfg.addons, m.addons);
       } else if (m.t === "setup") {
         if (m.scan) scanAnswer(m.scan);
       } else if (m.t === "mesh") {
@@ -111,6 +120,9 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
       } else if (m.t === "addon" && m.addon === "mesh") {
         mesh.power(m);
         problem(m.error);
+      } else if (m.t === "addon") {
+        addons.event(m);                                    // the MeshCore panel (static/addons/meshcore.js)
+        if ("on" in m) problem(m.error);
       } else if (m.t === "notice") {
         toast(m.msg, m.level);
         if (m.level === "warn" && !$("#ms-setup").hidden) $("#ms-scan-note").textContent = m.msg;
@@ -122,5 +134,6 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
       backoff = Math.min(backoff * 2, 8000);
     };
   }
+  addons.setHost({ place: (name, panel) => $("#ms-addons").append(panel), changed: () => {} });
   connect();
 })();
