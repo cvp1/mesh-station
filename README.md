@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/cvp1/mesh-station/releases/latest"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/cvp1/mesh-station/releases"><b>Download for Windows</b></a> ·
   <a href="#macos">macOS</a> ·
   <a href="#linux">Linux</a> ·
   <a href="#a-beginners-guide">Beginner's guide</a> ·
@@ -77,7 +77,7 @@ Already using the node with the Meshtastic phone app? Fine, but close that app
 <a id="windows"></a>
 **Windows**
 
-1. Download `MeshStation-Setup-….exe` from the [latest release](https://github.com/cvp1/mesh-station/releases/latest).
+1. Download `MeshStation-Setup-….exe` from the [latest release](https://github.com/cvp1/mesh-station/releases).
 2. Run it. You don't need administrator rights. Windows may say *"Windows
    protected your PC"* because the installer isn't signed yet: click **More
    info**, then **Run anyway**.
