@@ -1,5 +1,5 @@
 {
- "ranch_radio_commit": "f376eee0b1b04134baf1c18b42a32d3a018e7c68",
+ "ranch_radio_commit": "a0bafdc53945dd62e276ae1848f20ab2b9ffbdac",
  "files": {
   "addons/__init__.py": "d69799b3a964c25215eaeac0c01ccad5da3b120b4cea1418042c4e469fefa462",
   "addons/mesh.py": "3c52e516a2cee38c26dc4c82857b699968937720991d0e4bdb4c3654a609d47d",
@@ -25,8 +25,8 @@
   "tests/fake_mesh_bridge.py": "3e71e879c4a506d9961d69593c3c828e534e4090535ba5aee48e8b1bf1b785a1",
   "tests/fake_mesh_scan.py": "9e31ffe0a92184152217f7455774089d78b1819ff01423618dbb4e65a40cfb38",
   "tests/mesh_auto_trace_test.py": "79bc2a25c85931fea1e74c2c3333a9e37b30b47b292330fed8b2b09cb94988ce",
-  "tests/mesh_convs_test.py": "3d16f7841b2eac9727d4f4bd3ce0fb51554127c0e0e2a5f02e833687e0aa1525",
-  "tests/mesh_kept_nodes_test.py": "2c6c6741e1ffa9658f48010517f11165da3e3af705a37d510238e0496a16c5f1",
+  "tests/mesh_convs_test.py": "524b38c39b10238a1cccb2eab13a064f2fe14802bd846419e043a80b60871fa9",
+  "tests/mesh_kept_nodes_test.py": "1c58e3ab83a4862ca585caeaa666564d5280995d65308cea67350ee85d254675",
   "tests/mesh_names_test.py": "590bee6c194dfb800b4ce5a03540b485c2f49bf5379e3aefdbe1bf827f137f68",
   "tests/mesh_page_test.py": "7c1246aa25fbc6532435ec7335f63b8aafb57b9c07bd06b5ebd0e93362f2911a",
   "tests/mesh_resend_test.py": "9601ef99ea6f457f239cafa0b49b82d2124d34579b47a4e7da9b2e77778365aa",

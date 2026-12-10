@@ -29,9 +29,8 @@ jobs:
           python tools/vendor.py check; if ($LASTEXITCODE) { exit 1 }
           python tests/host_unit_test.py; if ($LASTEXITCODE) { exit 1 }
           python tests/station_test.py; if ($LASTEXITCODE) { exit 1 }
-      - name: The engine's own tests on Windows (informational until they pass there)
+      - name: The engine's own tests on Windows
         shell: pwsh
-        continue-on-error: true
         run: |
           $fail = 0
           foreach ($t in Get-ChildItem tests\mesh_*_test.py) {
