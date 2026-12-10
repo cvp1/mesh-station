@@ -1,89 +1,194 @@
-# Mesh Station
+<p align="center">
+  <img src="docs/images/banner.svg" alt="Mesh Station: your Meshtastic node on every screen in the house" width="100%">
+</p>
 
-A browser page for your Meshtastic node. Plug the node into a Mac or a Linux
-machine (or name it on Bluetooth or Wi-Fi), and any phone, tablet or laptop on
-your network gets its channels, direct messages, node list, map, Health view
-and settings. No app to install on each device; one node, shared by everyone
-in the house.
+<p align="center">
+  <a href="https://github.com/cvp1/mesh-station/releases/latest"><b>Download for Windows</b></a> ·
+  <a href="#macos">macOS</a> ·
+  <a href="#linux">Linux</a> ·
+  <a href="#a-beginners-guide">Beginner's guide</a> ·
+  <a href="#when-something-isnt-working">Help</a>
+</p>
 
-![The demo: channels and DMs on the left, the conversation, the node list and map on the right](docs/images/demo.png)
+Mesh Station puts your [Meshtastic](https://meshtastic.org) node on a web page.
+Plug the node into one computer, and every phone, tablet and laptop in the house
+can read the mesh, send messages, see who's out there on a map, and check how
+the mesh is doing, all from a browser. There's nothing to install on each device,
+and everyone shares one radio.
 
-```
-node ──USB / Bluetooth / Wi-Fi──> this machine (Mesh Station) ──LAN──> browser(s)
-```
+![Mesh Station: conversations on the left, the chat in the middle, the nodes and the map on the right](docs/images/hero.png)
 
-It is the Mesh tab of [Ranch Radio](https://github.com/cvp1/ranch-radio) on its
-own, for people who want the mesh without a ham radio station around it.
+<table>
+<tr>
+<td width="50%"><img src="docs/images/picker.png" alt="First run: Mesh Station looks for your node and you pick it"><br><b>It finds your node.</b> Plug it in, click <i>Look for nodes</i>, pick yours. No port names to type.</td>
+<td width="50%"><img src="docs/images/map.png" alt="The map: each node, who hears whom, and how well"><br><b>See the mesh.</b> Every node you've heard, who hears whom, and how strongly, on a topo map.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/health.png" alt="Health: traffic, channel load, and what looks wrong"><br><b>Know what's wrong.</b> Health counts the traffic and calls out a chatty node, or a single relay everything depends on.</td>
+<td width="50%" align="center"><img src="docs/images/phone.png" alt="Mesh Station on a phone" width="45%"><br><b>On your phone too.</b> Open the same address on any device on your Wi-Fi.</td>
+</tr>
+</table>
 
-## Windows
+## What you get
 
-Download `MeshStation-Setup-<version>.exe` and run it. No administrator
-rights needed. It installs for you, adds Mesh Station to the Start menu, and
-(by default) starts it with Windows, in the tray, so the node stays connected.
+- **Messages.** Channels and direct messages, replies and emoji reactions.
+  Delivery ticks show what arrived. A long message goes out in parts, a dropped
+  one is sent again by itself, and unread counts agree on every device.
+- **Nodes and map.** Every node your radio has heard, even after the radio
+  forgets it. Tap one to message it, trace the route to it, or ask for its
+  position, battery or neighbours.
+- **Health.** Traffic per node and per minute, how busy the channel is over 24
+  hours, and plain-English findings.
+- **Settings.** Your node's name, role, region, radio and position settings,
+  checked before they're saved. Risky changes ask first.
+- **History.** Kept on the computer, so a page opened tomorrow still shows
+  today's conversation.
 
-- **First run:** the window asks for your node. Plug it in with a USB cable (or
-  pair it in Windows Bluetooth settings first), click **Look for nodes**, then
-  **Use this**.
-- **The tray icon:** Open; the address for phones and other computers; Start
-  with Windows; Quit. Closing the window leaves the node connected.
-- **Other devices:** the first time, Windows asks whether to let Mesh Station
-  through the firewall. Allow it on **private networks**.
-- **Start menu › Mesh Station (demo)** tries it with a simulated node.
-- Some boards need a USB driver on Windows (CP210x or CH9102 for many Heltec
-  and LilyGO boards); nRF52 boards (RAK4631, T114, T-Echo) need none.
-- History is kept in `%LOCALAPPDATA%\MeshStation`, also after an uninstall.
+## A beginner's guide
 
-Building it yourself: `app\windows\build.ps1` on Windows (Python 3.12+ and
-Inno Setup 6). CI builds the installer on every push (`windows` job).
+New to Meshtastic? Here's the whole path, from a node in a box to messages on
+your phone.
 
-## macOS and Linux
+### 1. What you need
 
-You need Python 3.12 or newer.
+- **A Meshtastic node.** A small LoRa radio board, such as a Heltec, LilyGO,
+  RAK WisBlock or Seeed device. Here's the [list of supported devices](https://meshtastic.org/docs/hardware/devices/).
+- **A USB data cable.** Many cables only charge. If your computer doesn't see
+  the node, try a different cable first.
+- **A computer that stays on:** Windows 10 or 11, a Mac, or Linux (a Raspberry Pi
+  works). Mesh Station runs here.
+- **Your home Wi-Fi.** Phones and tablets reach Mesh Station over it.
+
+### 2. Get the node ready
+
+If the node is brand new:
+
+1. Open the [Meshtastic Web Flasher](https://flasher.meshtastic.org) in Chrome
+   or Edge, plug in the node, and install the latest firmware.
+2. Set your **region** before anything else. A new node won't transmit until
+   it knows where it is (US, EU_868, and so on). You can do this later in Mesh
+   Station: **Settings › LoRa › Region**.
+
+Already using the node with the Meshtastic phone app? Fine, but close that app
+(or switch off its Bluetooth) first. A node talks to one app at a time.
+
+### 3. Install Mesh Station
+
+<a id="windows"></a>
+**Windows**
+
+1. Download `MeshStation-Setup-….exe` from the [latest release](https://github.com/cvp1/mesh-station/releases/latest).
+2. Run it. You don't need administrator rights. Windows may say *"Windows
+   protected your PC"* because the installer isn't signed yet: click **More
+   info**, then **Run anyway**.
+3. Leave **Start with Windows** ticked if this computer will host the node. Mesh
+   Station then waits in the tray (by the clock) and keeps the node connected.
+
+<a id="macos"></a>
+**macOS**
+
+1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/)
+   (or `brew install python`).
+2. In Terminal:
+   ```sh
+   git clone https://github.com/cvp1/mesh-station.git
+   cd mesh-station
+   ./install.sh
+   ./mesh-station
+   ```
+3. If you'll use Bluetooth, allow Terminal to use Bluetooth when macOS asks.
+
+<a id="linux"></a>
+**Linux** (Debian, Ubuntu, Raspberry Pi OS)
 
 ```sh
-./install.sh                    # makes .venv with aiohttp and meshtastic
-./mesh-station --demo           # a simulated node: try the page with no hardware
+sudo apt install -y git python3 python3-venv
+sudo usermod -aG dialout $USER     # lets you use the USB port; log out and back in once
+git clone https://github.com/cvp1/mesh-station.git
+cd mesh-station
+./install.sh
+./mesh-station
 ```
 
-Open `http://<this machine>:8740/` from any device on your network.
+### 4. Connect your node
 
-Then your own node: `./mesh-station` with no node opens on a picker that
-looks for it. Or name it:
+Mesh Station opens on **Connect your Meshtastic node**. (On a Mac or Linux,
+open <http://localhost:8740> in your browser.)
+
+1. Plug the node in with the USB cable. For Bluetooth, pair it first in your
+   computer's Bluetooth settings. The PIN is shown on the node's screen, or
+   it's `123456` on nodes without one.
+2. Click **Look for nodes**.
+3. Click **Use this** next to your node.
+
+In a few seconds the header says **Connected** and your node's name. Mesh
+Station remembers it, so next time it connects by itself. To use a different
+node later, click **Change node** at the top.
+
+### 5. Send your first message
+
+Pick **LongFast** (the default public channel) on the left, type a message and
+press **Send**. Then watch the ticks:
+
+| Tick | Means |
+|---|---|
+| ✓? | Sent, waiting to hear back |
+| ✓ | Another node passed it on |
+| ✓✓ | Delivered (direct messages) |
+| ✗ | Not delivered. Mesh Station often tries again by itself (a countdown shows); otherwise press **Retry** |
+
+### 6. Open it on your phone
+
+On any phone, tablet or laptop on the same Wi-Fi, open:
+
+```
+http://<the computer's name or address>:8740
+```
+
+- **Windows:** right-click the tray icon › **Open on another device…** shows
+  the exact address. The first time, Windows asks whether to let Mesh Station
+  through the firewall: allow it on **private networks**.
+- **Mac:** the name is in System Settings › General › Sharing (it ends in
+  `.local`), e.g. `http://my-mac.local:8740`.
+
+Tip: on a phone, use **Add to Home Screen** to get an app icon.
+
+### Try it without a node
+
+Start menu › **Mesh Station (demo)** on Windows, or `./mesh-station --demo` on a
+Mac or Linux. It runs a simulated node, and nothing goes on the air.
+
+## When something isn't working
+
+| What you see | What to do |
+|---|---|
+| *Look for nodes* finds nothing on USB | Try another cable (many only charge) and another USB port. On Windows, some boards need a USB driver: CP210x (Silicon Labs) or CH9102/CH340 (WCH). On Linux, check you're in the `dialout` group and have logged out and back in. |
+| *Not connected: port busy* | Another program has the node. Close the Meshtastic app, the web client, or any serial monitor. |
+| Bluetooth node found, but it never connects | Pair it in your computer's Bluetooth settings first, and turn off Bluetooth on your phone's Meshtastic app. |
+| The phone can't open the page | Make sure the phone is on the same Wi-Fi (not a guest network). On Windows, allow Mesh Station through the firewall on private networks. |
+| Messages show ✗ | No other node heard you. Check **Settings › LoRa › Region**, raise the antenna, or move the node near a window. Health shows what your node hears. |
+| I want the phone app back | Click **Switch off** in Mesh Station. That frees the node until you switch it on again. |
+
+Still stuck? [Open an issue](https://github.com/cvp1/mesh-station/issues) and
+say what you see.
+
+---
+
+## For tinkerers
+
+### Naming the node yourself
 
 ```sh
 ./mesh-station scan                           # what is in reach (opens nothing, sends nothing)
 ./mesh-station --node /dev/cu.usbmodem1101    # USB (Linux: /dev/ttyACM0, Windows: COM5)
 ./mesh-station --node usb:1A2B3C4D5E6F7A8B    # USB by serial number: survives a port change
-./mesh-station --node ble:MyNode_1a2b         # Bluetooth (pair it first)
+./mesh-station --node ble:MyNode_1a2b         # Bluetooth
 ./mesh-station --node tcp:192.168.1.50        # a node on Wi-Fi
 ```
 
-A node takes one client at a time. While Mesh Station holds it, the phone app
-can't connect to it; **Switch off** on the page frees it.
+### Config file
 
-## What you get
-
-- **Messages.** Channels and direct messages, replies, emoji reactions,
-  delivery ticks, a long text sent as parts, automatic resend when the mesh
-  drops one (with Cancel), unread counts that agree on every device.
-- **Nodes and map.** Every node the radio has heard, kept after the radio drops
-  it from its own short list; who hears whom (NeighborInfo, traceroutes); a
-  node's card to message it, trace it, ask for its position, telemetry or
-  neighbours, favorite, ignore or remove it.
-- **Health.** What the node hears: traffic per node and per minute, channel
-  load over 24 hours, and what looks wrong (a chatty node, a relay doing
-  all the work).
-- **Settings.** The node's owner, role, LoRa, position and the rest, checked
-  before they are written; risky ones ask first.
-- **History.** Kept on this machine across restarts
-  (`~/.local/state/mesh-station/`; Windows: `%LOCALAPPDATA%\MeshStation`). Private channels are stored in clear there,
-  readable only by you.
-- **Health check.** `GET /healthz` says `ok: false` when the node has been away
-  for two minutes, or connected and silent for thirty.
-
-## Config file
-
-The command line covers one node. For more, a JSON file:
+For more than one node, a lock, or MQTT, use a JSON file:
 
 ```json
 {
@@ -104,31 +209,42 @@ The command line covers one node. For more, a JSON file:
 ```
 
 - `port`: comma-separate several to try in order (a cable first, else Bluetooth).
-- `radios`: up to four more nodes, each with its own history; a switcher on the
+- `radios`: up to four more nodes, each with its own history. A switcher on the
   page picks one.
 - `keys`: a private channel's key file, to show "key ✓" when the node's key
   matches. The key itself never reaches a page.
 - `auth`: `open` (default) lets every page on the network operate. In
-  `readonly-lan`, a page can watch but not send or change anything until it
-  unlocks with the token (a file only you can read, at least 12 characters;
-  the server will not start otherwise; on Windows, a file in your own profile).
-- `feed`, `uplink`, `auto_trace`, `auto_resend`: as in Ranch Radio's Mesh
-  add-on (see the top of `addons/mesh.py`). Automatic traceroutes are off by
-  default: they transmit on their own.
+  `readonly-lan`, a page can watch but can't send or change anything until it
+  unlocks with the token. The token is a file only you can read, at least 12
+  characters, and the server won't start otherwise. On Windows, the file must
+  be in your own user profile.
+- `feed`, `uplink`, `auto_trace`, `auto_resend`: as in Ranch Radio's Mesh add-on
+  (see the top of `addons/mesh.py`). Automatic traceroutes are off by default,
+  because they transmit on their own.
 
-## Run it all the time
+### Where things are kept
 
-macOS: a LaunchAgent running `/path/to/mesh-station --config /path/to/mesh-station.json`
-with `KeepAlive`. Linux: a systemd user unit with the same `ExecStart` and
-`Restart=always`. Watch `http://localhost:8740/healthz` from whatever monitors
-your network.
+`~/.local/state/mesh-station/` (Windows: `%LOCALAPPDATA%\MeshStation`): the
+message history, the node you picked, and the log. Private channels' messages
+are stored there unencrypted, in files only you can read. They stay after an
+uninstall.
 
-## How it relates to Ranch Radio
+### Run it all the time
 
-The engine (`mesh.py` and its bridge), the page's Mesh panel and their tests
-are Ranch Radio's files, unchanged. `VENDORED` records each one's hash and
-the Ranch Radio commit it came from; `mesh_station.py`, `static/index.html`,
-`static/shell.*`, `app/` and the tests not in `VENDORED` are this repo's own.
+On Windows, use the installer's **Start with Windows**. On macOS, a LaunchAgent
+running `/path/to/mesh-station` with `KeepAlive`. On Linux, a systemd user unit
+with the same `ExecStart` and `Restart=always`. `GET /healthz` says `ok: false`
+when the node has been away for two minutes, or connected and silent for
+thirty, so a monitor can tell you.
+
+### How it relates to Ranch Radio
+
+Mesh Station is the Mesh tab of [Ranch Radio](https://github.com/cvp1/ranch-radio)
+(a browser control panel for ham radio transceivers) on its own, for people who
+want the mesh without a radio station around it. The engine, the page's Mesh
+panel and their tests are Ranch Radio's files, unchanged: `VENDORED` records each
+one's hash and the commit it came from. `mesh_station.py`, `static/index.html`,
+`static/shell.*`, `app/` and the tests not listed in `VENDORED` are this repo's own.
 
 ```sh
 tools/vendor.py check     # nothing vendored was edited here (CI runs this)
@@ -138,12 +254,17 @@ tools/vendor.py pull      # take it, then ./tests/run.sh
 
 A fix to the engine goes to Ranch Radio first, then comes here with `pull`.
 
-## Tests
+### Building and testing
 
 ```sh
-./tests/run.sh            # the vendor check, the engine's tests, the full page test (needs Chrome), the host's
+./tests/run.sh                       # every test; the page tests need Chrome or Chromium
+tools/screenshots.py docs/images     # this README's pictures, from the demo
 ```
+
+Windows: `app\windows\build.ps1` builds `MeshStation.exe` and the installer
+(Python 3.12+ and Inno Setup 6). CI builds and smoke-tests it on every push.
 
 ## License
 
-MIT, as Ranch Radio.
+MIT. Meshtastic® is a registered trademark of Meshtastic LLC; Mesh Station is
+an independent project.

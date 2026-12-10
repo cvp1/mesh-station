@@ -1,5 +1,10 @@
 name: ci
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -45,3 +50,18 @@ jobs:
         with:
           name: MeshStation-Setup
           path: dist/MeshStation-Setup-*.exe
+
+  release:
+    # A tag v* publishes the Windows installer the windows job built, as a release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: MeshStation-Setup, path: dist }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/*.exe --repo "${GITHUB_REPOSITORY}" --prerelease \
+            --title "Mesh Station ${GITHUB_REF_NAME}" \
+            --notes "Windows: download MeshStation-Setup and run it. See the README's beginner's guide. macOS and Linux: clone and run ./install.sh."
