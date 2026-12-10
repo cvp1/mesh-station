@@ -48,6 +48,7 @@ RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_NAME = "MeshStation"
 LOG_BYTES, LOG_KEEP = 1 << 20, 3
 log = logging.getLogger("mesh-station-app")
+STARTED = time.monotonic()
 
 
 def own_flags(argv):
@@ -265,6 +266,7 @@ def main(argv=None):
         message(f"Port {port} is in use by another program ({e.strerror}). "
                 f"Close it, or start {APP} with --http-port.", error=True)
         return 1
+    log.info("page ready %.1f s after launch", time.monotonic() - STARTED)   # the node's own connect is logged by the engine
     lan_url = f"http://{lan_address()}:{server.args.http_port}/"
     url = f"http://127.0.0.1:{server.args.http_port}/"
     log.info("%s on %s (LAN %s)", APP, url, lan_url)

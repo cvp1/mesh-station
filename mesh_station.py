@@ -229,6 +229,13 @@ class Host:
     def error(self):
         return self.addons.items[self.block]["error"] if self.addons else None
 
+    def node_changed(self):
+        """When the node last connected or dropped (epoch s), for the page's
+        "connecting for N s"; None when this side doesn't know (MeshCore)."""
+        a = self.addons.get(self.block) if self.addons else None
+        e = getattr(a, "engine", None)
+        return getattr(e, "changed", None)
+
     def nodes(self):
         """[{id, label, connected, error}] for /healthz, whichever kind."""
         a = self.addons.get(self.block) if self.addons else None
@@ -267,6 +274,7 @@ class Host:
                 "setup": self.addons is None, "picked": self.picked,
                 "port": (self.cfg.get(self.block) or {}).get("port") if self.block else None, "error": self.error,
                 "addons": self.addons.describe() if self.kind == "meshcore" else [],
+                "node_changed": self.node_changed(),
                 "platform": sys.platform, "app": FROZEN}
 
     def hello(self, ws):

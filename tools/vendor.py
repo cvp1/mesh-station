@@ -61,9 +61,11 @@ _START_NEW = '''    # Mesh Station (tools/vendor.py patch): this server, its nod
     args = [sys.executable, "mesh_station.py", "--config", conf, "--listen", "127.0.0.1", "--http-port", str(WEB),
             "--state-dir", os.path.join(TMP, "state" if mesh else "state-none")]   # never the real state dir
 '''
-_NOMESH_OLD = '''        check("no mesh on the server: no panel", b.js(f"({VISIBLE})('#mesh')"), False)
+_NOMESH_OLD = '''        b.wait("document.querySelector('#conn b')?.textContent === 'Connected'")
+        check("no mesh on the server: no panel", b.js(f"({VISIBLE})('#mesh')"), False)
 '''
-_NOMESH_NEW = '''        check("no mesh on the server: no panel", b.js(f"({VISIBLE})('#mesh')"), False)
+_NOMESH_NEW = '''        b.wait("document.querySelector('#conn b')?.textContent === 'No node yet'")   # the pill says the node's state
+        check("no mesh on the server: no panel", b.js(f"({VISIBLE})('#mesh')"), False)
         check("  the node picker instead (Mesh Station)", bool(b.wait(f"({VISIBLE})('#ms-setup')")), True)
 '''
 # The MeshCore tests start Ranch Radio's radio server with the add-on; here, this server

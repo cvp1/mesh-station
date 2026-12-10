@@ -121,7 +121,7 @@ try:
     server = start(mesh=False)
     try:
         b.goto(f"http://127.0.0.1:{WEB}/")
-        b.wait("document.querySelector('#conn b')?.textContent === 'Connected'")
+        b.wait("document.querySelector('#conn b')?.textContent === 'No node yet'")   # the pill says the node's state
         check("no mesh on the server: no panel", b.js(f"({VISIBLE})('#mesh')"), False)
         check("  the node picker instead (Mesh Station)", bool(b.wait(f"({VISIBLE})('#ms-setup')")), True)
     finally:

@@ -15,11 +15,55 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
   const KIND = { meshtastic: "Meshtastic", meshcore: "MeshCore" };
   const baseTitle = document.title;
 
-  function setConn(ok) {
-    const c = $("#conn");
-    c.className = `pill ${ok ? "pill-ok" : "pill-wait"}`;
-    c.querySelector("b").textContent = c.title = ok ? "Connected" : "Reconnecting";
+  // The pill top right: the NODE's state, as the operator means "connected"
+  // (2026-12-10: it said Connected, meaning this page's link to Mesh Station,
+  // while the node itself was still connecting). While a node connects it
+  // counts the seconds: a Meshtastic node sends its settings and its whole
+  // node list first, which over Bluetooth can take a minute.
+  let linkUp = false, cfgNow = {}, meshOff = false, downSince = null, tick = null;
+  const SLOW_S = 120;
+
+  function nodeState() {
+    if (cfgNow.setup) return "setup";
+    if (cfgNow.kind === "meshcore") {
+      const d = addons.list().find((x) => x.name === "meshcore");
+      if (!d || !d.on) return "off";
+      return addons.tab("meshcore")?.dot === "ok" ? "up" : "down";
+    }
+    if (meshOff) return "off";
+    return mesh.connected() ? "up" : "down";
   }
+
+  function status() {
+    const c = $("#conn");
+    let cls = "pill-wait", text, title;
+    const st = linkUp ? nodeState() : null;
+    if (st === "down" && downSince == null) downSince = Date.now() / 1000;
+    if (st !== "down") downSince = null;
+    if (!linkUp) { text = "Reconnecting"; title = "This page has lost Mesh Station; it is trying again"; }
+    else if (st === "setup") { text = "No node yet"; title = "Pick your node below"; }
+    else if (st === "up") { cls = "pill-ok"; text = "Node connected"; title = "The node is connected and passing traffic to this page"; }
+    else if (st === "off") { cls = "pill-bad"; text = "Node switched off"; title = "Switched off: the node is free for other apps"; }
+    else {
+      const s = Math.max(0, Math.round(Date.now() / 1000 - downSince));
+      const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      if (s < SLOW_S) {
+        text = `Connecting to node · ${mmss}`;
+        title = "A Meshtastic node sends its settings and node list first; over Bluetooth that can take a minute";
+      } else {
+        cls = "pill-bad";
+        text = `Node not connected · ${mmss}`;
+        title = "Check the cable or Bluetooth, and that no other app has the node (see the message beside the node's name)";
+      }
+    }
+    c.className = `pill ${cls}`;
+    c.querySelector("b").textContent = text;
+    c.title = title;
+    clearInterval(tick);
+    tick = st === "down" ? setInterval(status, 1000) : null;
+  }
+
+  function setConn(ok) { linkUp = ok; status(); }
 
   // A node the station could not start with: say so on the page rather
   // than leave an empty screen.
@@ -107,22 +151,30 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
       const m = JSON.parse(e.data);
       if (m.t === "hello") {
         const cfg = m.config || {};
+        cfgNow = cfg;
+        meshOff = !!m.mesh?.off;
+        downSince = cfg.node_changed && !m.mesh?.status?.connected ? cfg.node_changed : null;
         $("#st-name").textContent = cfg.name || "Mesh Station";
         problem(cfg.error);
         setup(cfg);
         if (!cfg.setup) mesh.hello(m.mesh, cfg);           // a MeshCore node: cfg.mesh is false, the Mesh panel hides
         if (cfg.kind === "meshcore") addons.hello(cfg.addons, m.addons);
+        status();
       } else if (m.t === "setup") {
         if (m.scan) scanAnswer(m.scan);
       } else if (m.t === "mesh") {
         mesh.event(m);
+        if (m.status || m.select) status();
         if (m.msg && !m.msg.mine && !m.msg.emoji && document.hidden) { unread++; title(); }
       } else if (m.t === "addon" && m.addon === "mesh") {
         mesh.power(m);
+        if ("on" in m) meshOff = !m.on;
         problem(m.error);
+        status();
       } else if (m.t === "addon") {
         addons.event(m);                                    // the MeshCore panel (static/addons/meshcore.js)
         if ("on" in m) problem(m.error);
+        status();
       } else if (m.t === "notice") {
         toast(m.msg, m.level);
         if (m.level === "warn" && !$("#ms-setup").hidden) $("#ms-scan-note").textContent = m.msg;

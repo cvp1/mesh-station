@@ -201,6 +201,7 @@ location and radio, with the recommended USA/Canada preset one click away.
 | What you see | What to do |
 |---|---|
 | *Look for nodes* finds nothing on USB | Try another cable (many only charge) and another USB port. On Windows, some boards need a USB driver: CP210x (Silicon Labs) or CH9102/CH340 (WCH). On Linux, check you're in the `dialout` group and have logged out and back in. |
+| It takes a minute to connect | Normal for the first connection, especially over Bluetooth: a Meshtastic node sends its settings and every node it knows before it's ready. The pill at the top right counts the seconds. Over a USB cable it's usually faster. If it still says **Node not connected** after two minutes, check the rows below. |
 | *Not connected: port busy* | Another program has the node. Close the Meshtastic app, the web client, or any serial monitor. |
 | Bluetooth node found, but it never connects | Pair it in your computer's Bluetooth settings first, and turn off Bluetooth on your phone's Meshtastic app. |
 | The phone can't open the page | Make sure the phone is on the same Wi-Fi (not a guest network). On Windows, allow Mesh Station through the firewall on private networks. |

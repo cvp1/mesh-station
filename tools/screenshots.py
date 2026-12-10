@@ -78,7 +78,9 @@ try:
         b.goto(url)
         b.wait("document.querySelector('#mesh-state')?.textContent === 'Connected'")
         time.sleep(2)
-        # A conversation worth showing: a few messages of ours on the channel the node opened.
+        # A conversation worth showing: a few messages of ours on LongFast.
+        b.js("[...document.querySelectorAll('#mesh-tabs .chat-conv')].find((x) => x.querySelector('b')?.textContent === 'LongFast')?.click()")
+        b.wait("document.querySelector('#mesh-chat-head')?.textContent.includes('LongFast')")
         for t in ("Anyone up on the ridge tonight?", "Heading out at 6, back by dark", "react to me"):
             b.js(f"(() => {{ const i = document.querySelector('#mesh-text'); i.value = {json.dumps(t)}; "
                  "i.dispatchEvent(new Event('input')); document.querySelector('#mesh-send').click(); })()")
