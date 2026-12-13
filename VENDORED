@@ -1,5 +1,5 @@
 {
- "ranch_radio_commit": "81d04907d4185ff1196c6be2fd45eba6a017ee9c",
+ "ranch_radio_commit": "b94f7ea477e2e79ca2333fa2102df6e754df03b3",
  "files": {
   "addons/__init__.py": "d69799b3a964c25215eaeac0c01ccad5da3b120b4cea1418042c4e469fefa462",
   "addons/bbs.py": "6f74881e25866e483c73c9d861041560a4a0b095ddd90a7d4fe3324794b4ffb2",
@@ -37,7 +37,7 @@
   "tests/bbs_core_test.py": "2c00656441089c765e35e65386aeb43af74b4a40024bf37a2a902bc75e03f61b",
   "tests/bbs_fed_test.py": "c9cb83cec95a3ca6bcbe100f6dcaba77d7531ba8dff60a1a5781634a38478920",
   "tests/bbs_seal_windows_test.py": "8096e273e4d9f49ab0bc2d4962f83ba135927139550a48a2e38730b4fc7a2698",
-  "tests/bbs_shared_node_test.py": "01f4a536026a34fa34f03845416040bac9fc329690720405f75d8919d4e4640b",
+  "tests/bbs_shared_node_test.py": "2c20ab25a7319f4449cc4211d56657ee5015347bdb3497eb7c569fe70fa5e15e",
   "tests/cdp_browser.py": "de4692cea45c2027f3976008c9935d5707a6669f8d886564226ff6edcfcfd8aa",
   "tests/fake_bbs_bridge.py": "c583efa343a7a29bc57e4530b74280b913adb6c4040e88a4592128be13545996",
   "tests/fake_mesh_bridge.py": "3e71e879c4a506d9961d69593c3c828e534e4090535ba5aee48e8b1bf1b785a1",
