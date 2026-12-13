@@ -28,6 +28,8 @@ body.station { overflow: hidden; height: 100vh; display: flex; flex-direction: c
 .st-dot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 .st-dot.tx { background: #ff4d5e; box-shadow: 0 0 8px #ff4d5e; }
 .st-dot.off { background: #5b6170; }
+/* An opportunity (the Roster's new DXCC), never the on-air red (2026-12-12). */
+.st-dot.opp { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 .st-badge { min-width: 16px; padding: 0 5px; border-radius: 8px; font: 700 10px var(--mono); text-align: center;
   align-self: center; background: rgba(var(--warm-rgb), .25); color: var(--warm); }
 /* The bell (station.js attention, 2026-11-29): what needs you, on every view.
@@ -149,8 +151,8 @@ a.sb-item::after { content: " →"; color: var(--dim); }
    (FT8: radio 36%, Roster 26%, Map 38%); narrower, the radio on the left and
    the panes one over the other. A mode sets its own shares (--radio, --s1,
    --s2: columns; --r1, --r2: the stacked rows). A pane that is missing gives
-   its track to the others (panes-1). Under 1100 px there is no Operate
-   (station.js sends the route home). The band strip has a row of its own
+   its track to the others (panes-1). Narrower windows: data-op-layout,
+   below. The band strip has a row of its own
    only where there is one (has-strip: FT8, station.js operateStrip): --strip
    and --strip-row are that row or nothing, so a mode without it has no empty
    row and no gap above its panes (2026-11-30). */
@@ -171,35 +173,36 @@ a.sb-item::after { content: " →"; color: var(--dim); }
 .st-main.lay-operate.op-phone { --r1: 5fr; --r2: 6fr; }
 .st-main.lay-operate.op-phone.panes-1 { --radio: 55fr; --s1: 45fr; }
 .st-main.lay-operate.op-images { --radio: 42fr; --s1: 58fr; }
-@media (max-width: 1499px) {
-  .st-main.lay-operate { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
-    grid-template-rows: var(--strip-row) minmax(0, var(--r1)) minmax(0, var(--r2)); grid-template-areas: var(--strip) "radio s1" "radio s2"; }
-  .st-main.lay-operate.has-strip { --strip: "strip strip"; }
-  .st-main.lay-operate.panes-1 { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
-    grid-template-rows: var(--strip-row) minmax(0, 1fr); grid-template-areas: var(--strip) "radio s1"; }
-}
-/* A short screen (2026-11-30): under 900 px high there is no room for two
-   panes one over the other (1366 x 700 left them 232 px each), so the radio
-   has ONE of the mode's panes beside it, at full height, and the pane's head
-   has tabs for which (station.js paneTabs sets data-tab; the hidden pane is
-   still the add-on's own view, never moved). The radio takes 43%: its page is
-   one column in a pane, and the add-on is what needs the width. Taller, or
-   1500 px and wider, both panes show as above and the tabs are hidden. */
-.op-tabs { display: none; gap: 4px; margin: -3px 0 -3px -4px; }
-.op-tab { padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px; background: none; cursor: pointer;
+/* Narrower than 1500 px (2026-12-12, UX build PR 5): station.js sets
+   data-op-layout from static/ui/operate-layout.js, so the window's width and
+   height and the main area's own width decide together, in one place, and no
+   width takes Operate away (under 1100 px it used to go home).
+   stack: 1100-1499 px and 900 px high, the radio on the left and the panes
+   one over the other. two: the radio and ONE of the mode's panes, full height
+   (1366 x 700 left two stacked panes 232 px each); the radio takes 43%, as its
+   page is one column there. one: a single pane, the whole width. In two and
+   one the station's switcher (#op-switch, above the panes) picks the pane;
+   a pane not shown is hidden by station.js, never moved. */
+.st-main.lay-operate[data-op-layout="stack"] { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  grid-template-rows: var(--strip-row) minmax(0, var(--r1)) minmax(0, var(--r2)); grid-template-areas: var(--strip) "radio s1" "radio s2"; }
+.st-main.lay-operate[data-op-layout="stack"].has-strip { --strip: "strip strip"; }
+.st-main.lay-operate[data-op-layout="stack"].panes-1 { grid-template-rows: var(--strip-row) minmax(0, 1fr); grid-template-areas: var(--strip) "radio s1"; }
+.st-main.lay-operate[data-op-layout="two"] { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  grid-template-rows: var(--strip-row) minmax(0, 1fr); grid-template-areas: var(--strip) "radio pane"; }
+.st-main.lay-operate[data-op-layout="two"].has-strip { --strip: "strip strip"; }
+.st-main.lay-operate[data-op-layout="two"] > [data-slot] { grid-area: pane; }
+.st-main.lay-operate[data-op-layout="one"] { grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--strip-row) minmax(0, 1fr); grid-template-areas: var(--strip) "pane"; }
+.st-main.lay-operate[data-op-layout="one"].has-strip { --strip: "strip"; }
+.st-main.lay-operate[data-op-layout="one"] > :is([data-slot], [data-pane="radio"]) { grid-area: pane; }
+.st-main.lay > .st-view[hidden] { display: none; }
+/* The switcher: in the strip's row, so it shares the band strip's place. */
+.op-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.op-switch[hidden] { display: none; }
+.op-sw { min-height: 32px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 7px; background: none; cursor: pointer;
   font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.op-tab:hover, .op-tab:focus-visible { color: var(--text); border-color: rgba(var(--accent-rgb), .45); }
-.op-tab[aria-selected="true"] { color: var(--text); background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .4); }
-@media (max-width: 1499px) and (max-height: 899px) {
-  .st-main.lay-operate.panes-2 { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
-    grid-template-rows: var(--strip-row) minmax(0, 1fr); grid-template-areas: var(--strip) "radio pane"; }
-  .st-main.lay-operate.panes-2 > [data-slot] { grid-area: pane; }
-  .st-main.lay-operate.panes-2[data-tab="1"] > [data-slot="2"],
-  .st-main.lay-operate.panes-2[data-tab="2"] > [data-slot="1"] { display: none; }
-  .st-main.lay-operate.panes-2 .addon-head > .op-tabs { display: inline-flex; }
-  .st-main.lay-operate.panes-2 .addon-head > .op-tabs + .label { display: none; }
-  .st-main.lay-operate.panes-1 { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
-}
+.op-sw:hover, .op-sw:focus-visible { color: var(--text); border-color: rgba(var(--accent-rgb), .45); }
+.op-sw[aria-pressed="true"] { color: var(--text); background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .4); }
 /* An add-on in a pane: a link to its own page (station.js fullPageLink), and
    its width is the pane's, so its rules follow the pane, not the window. */
 .addon-full { display: none; text-decoration: none; }
@@ -258,8 +261,14 @@ a.st-card:hover { border-color: rgba(var(--accent-rgb), .45); color: var(--text)
 .rig-bar[hidden], .rig-bar [hidden] { display: none !important; }
 .rb-rig { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 10px;
   border-radius: 9px; border: 1px solid var(--line); white-space: nowrap; }
-.rb-rig:not(.focus):not(.rb-aux) { cursor: pointer; }
-.rb-rig:not(.focus):not(.rb-aux):hover, .rb-rig:not(.focus):focus-visible { border-color: rgba(var(--accent-rgb), .45); }
+/* Open (the name) and Use for Operate (its button) are separate (2026-12-12):
+   the entry itself is no longer a button. */
+.rb-head { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.rb-focus { font: 600 10px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--accent);
+  padding: 1px 5px; border-radius: 5px; border: 1px solid rgba(var(--accent-rgb), .45); }
+.rb-use { font: 600 11px var(--mono); color: var(--accent); background: transparent; cursor: pointer;
+  padding: 1px 6px; border-radius: 6px; border: 1px solid rgba(var(--accent-rgb), .35); }
+.rb-use:hover, .rb-use:focus-visible { background: rgba(var(--accent-rgb), .14); }
 .rb-rig:not(.focus):not(.rb-aux) :is(.rb-mode, .rb-band, .rb-meter, .rb-lvl) { display: none; }
 /* A radio add-on (the UV-50PRO, 2026-11-28): shown in full, never the focus,
    so it takes no click but its name's.
@@ -288,7 +297,7 @@ a.st-card:hover { border-color: rgba(var(--accent-rgb), .45); color: var(--text)
 .rb-rig:not(.focus) { flex: 1000 1 0; min-width: min-content; max-width: max-content;
   flex-wrap: wrap; align-content: flex-start; height: 28px; row-gap: 28px; overflow: hidden; }
 .rb-rig:not(.focus)::before { content: ""; order: -3; height: 22px; margin-right: -8px; }
-.rb-rig:not(.focus) .rb-name { order: -2; }
+.rb-rig:not(.focus) :is(.rb-head, .rb-name) { order: -2; }
 .rb-rig:not(.focus):not(.rb-aux):is(.tx, :has(.rb-tag:not([hidden]))) { min-width: max-content; }
 .rb-rig.rb-aux { cursor: default; flex-grow: 1; }
 .rb-rig.rb-aux.tx { min-width: 13em; }
@@ -670,9 +679,11 @@ body.wall .topbar { display: none; }
 .wall-exit[hidden] { display: none; }
 
 /* A phone (UX plan PR 5b, 2026-11-19): at 700 px and under the top nav gives
-   way to a bottom tab bar (Home, Radio, Messages, Mesh, More), so the header
-   is one row and the rig bar the second. The bar clears the iPhone home
-   indicator (safe-area inset); More is a sheet above it with every tab. */
+   way to a bottom tab bar, so the header is one row and the rig bar the
+   second. The bar clears the iPhone home indicator (safe-area inset); More
+   is a sheet above it. What is on the bar: static/ui/bottom-nav.js (PR 6a,
+   2026-12-12), at most four destinations and More, none of them an empty
+   slot; a configured service that is offline is marked (.down). */
 .st-bottom, .st-more { display: none; }
 @media (max-width: 700px) {
   .st-nav { display: none; }
@@ -681,8 +692,11 @@ body.wall .topbar { display: none; }
     background: var(--bg, #0b0e14); border-top: 1px solid var(--line-hi, rgba(255,255,255,.2)); }
   .st-btab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px;
     border-radius: 9px; color: var(--muted); text-decoration: none; font: 600 12.5px var(--sans); }
-  .st-btab.on { color: var(--accent); background: rgba(var(--accent-rgb), .1); }
-  .st-btab.off { opacity: .4; }
+  button.st-btab { border: 0; background: none; cursor: pointer; }
+  .st-btab.on, .st-btab.open { color: var(--accent); background: rgba(var(--accent-rgb), .1); }
+  .st-btab.down { color: var(--dim); }
+  .st-btab.down::after { content: "off"; font: 600 9.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+  .st-btab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .st-more:not([hidden]) { position: fixed; right: 8px; left: 8px; z-index: 56; display: flex; flex-direction: column; gap: 2px;
     bottom: calc(60px + env(safe-area-inset-bottom, 0px)); max-height: 60vh; overflow-y: auto; padding: 6px;
     background: var(--bg, #0b0e14); border: 1px solid var(--line-hi, rgba(255,255,255,.2)); border-radius: 12px;
@@ -690,5 +704,9 @@ body.wall .topbar { display: none; }
   .st-more a { padding: 10px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font: 600 14px var(--sans); }
   .st-more a.on { color: var(--accent); background: rgba(var(--accent-rgb), .12); }
   .st-more a.off { opacity: .55; }
+  .st-more-none { margin: 0; padding: 10px 12px; color: var(--dim); font: 500 13px var(--sans); }
   .st-main { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  /* The read-only chip (auth.js, pinned bottom right by its own style) sat
+     on More (2026-12-12 UX review): lifted above the bar. */
+  #rr-auth { bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
 }

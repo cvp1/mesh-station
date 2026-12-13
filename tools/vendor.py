@@ -40,6 +40,12 @@ FILES = [
     "static/addons/meshcore.css",
     "tests/fake_meshcore_bridge.py", "tests/meshcore_bridge_logic_test.py", "tests/meshcore_bridge_test.py",
     "tests/meshcore_wifi_first_test.py", "tests/meshcore_wifi_test.py", "tools/meshcore_wifi.py",
+    # The BBS (2026-12-13): Ranch Radio's BBS add-on on this station's own node ("node": "mesh").
+    # bbs_rf.py and listen_plan.py are imported by addons/bbs.py; their Winlink path never runs here (no Pat).
+    "bbs_core.py", "bbs_seal.py", "bbs_fed.py", "bbs_rf.py", "listen_plan.py", "addons/bbs.py",
+    "static/addons/bbs.js", "static/addons/bbs.css",
+    "tests/fake_bbs_bridge.py", "tests/bbs_shared_node_test.py", "tests/bbs_seal_windows_test.py",
+    "tests/bbs_core_test.py", "tests/bbs_fed_test.py",
 ]
 
 # Copied, then each (old, new) replaced exactly once.

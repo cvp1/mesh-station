@@ -42,6 +42,28 @@ function Smoke($Kind, $Port) {
 Smoke "meshtastic" 18740
 Smoke "meshcore" 18741
 
+# The BBS on the demo node (2026-12-13): the packaged app loads addons.bbs and, on real Windows,
+# makes its mail key and sealed mailbox in the state folder (bbs_seal's Windows path: the profile,
+# no Unix modes). A key file there means the add-on started; none means it crashed at start.
+$State = Join-Path $env:TEMP "meshstation-smoke-bbs"
+$Conf = Join-Path $env:TEMP "meshstation-smoke-bbs.json"
+Set-Content -Path $Conf -Value '{"bbs": {"name": "Smoke BBS"}}' -Encoding ascii
+$p = Start-Process -FilePath $Exe -ArgumentList "--demo","--config",$Conf,"--no-tray","--no-window","--http-port","18742","--state-dir",$State -PassThru
+$ok = $false
+for ($i = 0; $i -lt 60; $i++) {
+  Start-Sleep -Seconds 1
+  if ((Test-Path (Join-Path $State "bbs-mail.key")) -and (Test-Path (Join-Path $State "bbs.sqlite"))) { $ok = $true; break }
+}
+$h = $null
+try { $h = Invoke-RestMethod "http://127.0.0.1:18742/healthz" } catch { }
+Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+Get-Process MeshStation -ErrorAction SilentlyContinue | Stop-Process -Force
+if (-not $ok) {
+  Get-Content (Join-Path $State "mesh-station.log") -ErrorAction SilentlyContinue | Select-Object -Last 40
+  throw "smoke test: the packaged BBS did not make its key and mailbox"
+}
+Write-Host "smoke test: ok (the packaged BBS made its key and mailbox; healthz: $($h | ConvertTo-Json -Compress -Depth 4))"
+
 $Out = Join-Path $env:TEMP "meshstation-mc-lib.txt"
 $Bridge = (Resolve-Path "build\dist\MeshStation\_internal\meshcore_bridge.py").Path
 $p = Start-Process -FilePath $Exe -ArgumentList "`"$Bridge`"","tcp:127.0.0.1:9" -RedirectStandardOutput $Out -PassThru -Wait

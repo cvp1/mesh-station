@@ -36,6 +36,10 @@ addons/mesh.py): several nodes ("radios"), the MQTT feed and uplink,
 auto_trace, auto_resend. A MeshCore node is a "meshcore" block instead, as
 Ranch Radio's add-on takes it (addons/meshcore.py): port, presets, logins.
 
+The BBS (ms_bbs.py, 2026-12-13): Ranch Radio's BBS add-on on this node
+("node": "mesh"), set up on the page's form or by a config "bbs" block; it
+answers only DMs that are a whole BBS command.
+
 Runs on macOS, Linux and Windows (on Windows also as the packaged app,
 app/windows/: there sys.executable is the app itself, and it runs the
 bridge and the scan when given their script, see child_script()).
@@ -43,6 +47,7 @@ bridge and the scan when given their script, see child_script()).
 
 import argparse
 import asyncio
+import importlib
 import json
 import logging
 import os
@@ -52,6 +57,8 @@ import sys
 import time
 
 from aiohttp import WSMsgType, web
+
+import ms_bbs
 
 WINDOWS = os.name == "nt"
 FROZEN = bool(getattr(sys, "frozen", False))
@@ -145,7 +152,11 @@ def auth_policy(a):
         return webguard.AuthPolicy.from_config(mode, token_file)
     p = os.path.realpath(os.path.expanduser(token_file))
     home = os.path.realpath(os.path.expanduser("~"))
-    if os.path.commonpath([p, home]) != home:
+    try:        # another drive (D:\ against C:\Users\you) raises; names match whatever their case (2026-12-13)
+        inside = os.path.normcase(os.path.commonpath([p, home])) == os.path.normcase(home)
+    except ValueError:
+        inside = False
+    if not inside:
         raise webguard.AuthError(f"auth.token_file {token_file} must be under {home} (fail closed)")
     try:
         token = open(p, encoding="utf-8").read().strip()
@@ -196,6 +207,9 @@ class Host:
         self._scanning = False
         self._starting = asyncio.Lock()
         self.kind = None              # "meshtastic" or "meshcore" once a node is loaded
+        # The BBS (ms_bbs.py): a config file's "bbs" block, or the page's settings (bbs.json).
+        self.bbs_fixed = isinstance(cfg.get("bbs"), dict)
+        self._bbs_lock = asyncio.Lock()
         # Each kind's config block without its node: what a node picked on the page runs with.
         self.base = {k: {x: v for x, v in (cfg.get(d["block"]) or {}).items() if x != "port"} for k, d in KINDS.items()}
         self.scan_script = os.environ.get("MESH_STATION_SCAN") or str(HERE / "node_scan.py")   # tests: a stand-in
@@ -223,7 +237,105 @@ class Host:
             self.cfg.pop(other["block"], None)
         self.cfg[k["block"]] = opts
         self.kind = kind
-        self.addons = Addons(self, {k["block"]: opts}, os.path.join(self.state_dir, "state.json"))
+        blocks = {k["block"]: opts}
+        bbs = self._bbs_block() if kind == "meshtastic" else None
+        if bbs is not None:
+            blocks["bbs"] = bbs           # after the Mesh add-on: it shares that node
+        self.addons = Addons(self, blocks, os.path.join(self.state_dir, "state.json"))
+
+    # --- the BBS on this node (ms_bbs.py; Ranch Radio's addons/bbs.py)
+
+    def _bbs_settings(self):
+        """The page's saved BBS settings, or None (none, or unreadable: said in the log)."""
+        try:
+            return ms_bbs.load(self.state_dir) or None
+        except ms_bbs.BbsError as e:
+            log.error("BBS: %s", e)
+            return None
+
+    def _bbs_block(self):
+        """The BBS add-on's block, or None when there is no BBS here."""
+        if self.bbs_fixed:
+            b = {"node": "mesh", "db": os.path.join(self.state_dir, "bbs.sqlite"),
+                 "key": os.path.join(self.state_dir, "bbs-mail.key"), **self.cfg["bbs"]}
+            return b
+        s = self._bbs_settings()
+        return ms_bbs.block(s, self.state_dir) if s else None
+
+    async def _bbs_apply(self):
+        """The BBS made again from the settings, alone: the Mesh add-on (and
+        the node's link) is never restarted for it. Its on/off is kept."""
+        from addons import Addon
+        if self.addons is None or self.kind != "meshtastic":
+            return
+        rec = self.addons.items.get("bbs")
+        if rec and rec["running"]:
+            await self.addons._stop("bbs", rec)
+        block = self._bbs_block()
+        if block is None:
+            self.addons.items.pop("bbs", None)
+            return
+        opts = {k: v for k, v in block.items() if k != "enabled"}
+        new = {"addon": None, "on": rec["on"] if rec else bool(block.get("enabled", True)), "error": None,
+               "running": False}
+        try:
+            mod = importlib.import_module("addons.bbs")
+            if not (isinstance(mod.ADDON, type) and issubclass(mod.ADDON, Addon)):
+                raise TypeError("ADDON is not an Addon subclass")
+            new["addon"] = mod.ADDON(self, opts)
+            new["addon"].state_dir = self.state_dir
+        except Exception as e:            # noqa: BLE001 - as the registry: a broken add-on stays local
+            log.error("add-on bbs not loaded: %s: %s", type(e).__name__, e)
+            new["error"], new["on"] = f"not loaded: {type(e).__name__}: {e}", False
+        self.addons.items["bbs"] = new
+        if new["on"] and new["addon"]:
+            await self.addons._start("bbs", new)
+
+    async def _bbs_command(self, ws, t, m):
+        """The page's BBS form: bbs_get (its settings), bbs_save, bbs_join,
+        bbs_leave, bbs_remove. Operator-only (not in READONLY_OK)."""
+        if self.kind != "meshtastic" or self.addons is None:
+            self.notice("The BBS runs on a Meshtastic node: pick one first.", "warn", ws)
+            return
+        if t != "bbs_get" and self.bbs_fixed:
+            self.notice("The BBS is set in the config file; change it there.", "warn", ws)
+            return
+        reply = None
+        async with self._bbs_lock:
+            try:
+                old = ms_bbs.load(self.state_dir)
+                if t == "bbs_get":
+                    pass
+                elif t == "bbs_save":
+                    ms_bbs.save(self.state_dir, {**{k: v for k, v in old.items() if k == "post_office"},
+                                                 **ms_bbs.checked(m.get("values"), old)})
+                elif t == "bbs_join":
+                    new, reply = ms_bbs.join(old, m.get("code", ""), self.state_dir)
+                    ms_bbs.save(self.state_dir, new)
+                elif t == "bbs_leave":
+                    ms_bbs.save(self.state_dir, ms_bbs.leave(old, self.state_dir))
+                elif t == "bbs_remove":
+                    ms_bbs.remove(self.state_dir)
+            except ms_bbs.BbsError as e:
+                self.notice(f"BBS: {e}", "warn", ws)
+                return
+            except OSError as e:
+                self.notice(f"BBS: settings not saved: {e}", "warn", ws)
+                return
+            if t != "bbs_get":
+                await self._bbs_apply()
+        await self._send(ws, json.dumps({"t": "bbs_settings", "fixed": self.bbs_fixed, "reply": reply,
+                                         "values": ms_bbs.view(self._bbs_settings() or {}, self.state_dir),
+                                         "set": self._bbs_block() is not None}))
+        if t != "bbs_get":
+            for c in list(self.clients):
+                await self._send(c, self.hello(c))
+            if t == "bbs_remove":
+                self.notice("BBS removed. Its mail and key stay in the state folder.", "info", ws)
+            elif t == "bbs_join":
+                self.notice("Joined. Send the reply code to the hub's operator.", "info", ws)
+            else:
+                self.notice("BBS settings saved.", "info", ws)
 
     @property
     def error(self):
@@ -273,7 +385,8 @@ class Host:
                 "mesh": bool(self.kind == "meshtastic" and self.addons.get("mesh")), "kind": self.kind,
                 "setup": self.addons is None, "picked": self.picked,
                 "port": (self.cfg.get(self.block) or {}).get("port") if self.block else None, "error": self.error,
-                "addons": self.addons.describe() if self.kind == "meshcore" else [],
+                "addons": self.addons.describe() if self.addons else [],     # MeshCore's panel, or the BBS's
+                "bbs_fixed": self.bbs_fixed,
                 "node_changed": self.node_changed(),
                 "platform": sys.platform, "app": FROZEN}
 
@@ -317,6 +430,8 @@ class Host:
             await self._setup_change(ws)
         elif self.addons is None:
             self.notice("No node yet: pick one first.", "warn", ws)
+        elif t in ("bbs_get", "bbs_save", "bbs_join", "bbs_leave", "bbs_remove"):
+            await self._bbs_command(ws, t, m)
         elif t == "addon" or self.addons.route(t):
             await self.addons.command(ws, m)
         else:

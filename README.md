@@ -196,6 +196,29 @@ repeaters and room servers: log in, then check their status, battery,
 neighbours and clock, or send them commands. **Settings** has the node's name,
 location and radio, with the recommended USA/Canada preset one click away.
 
+## A BBS on your node
+
+Your Meshtastic node can also be a small **BBS**: a mailbox and bulletin board
+that people on the mesh use by sending your node a direct message from any
+Meshtastic app. Click **BBS** at the top, give it a name, and click **Save and
+start**. That's all it needs.
+
+- It answers **only** messages that are a whole BBS command (`?` lists them).
+  A friend's ordinary DM stays in your chat and gets no reply.
+- Commands and the BBS's answers stay out of your chat.
+- Mail is sealed in the Mesh Station folder. Back up `bbs-mail.key` there:
+  without it, the mail kept so far can't be read.
+- The BBS panel shows who has mail (counts, never the words), the bulletins,
+  and what was asked of it lately. **Switch off** in its Settings stops it.
+
+**Mail to other BBSes (optional).** Give your BBS a **Post office name**, save,
+then paste an invite code from a post-office hub's operator and click **Join**.
+Send the reply code it shows back to them. Your post office dials the hub every
+minute; it opens no port on your network.
+
+The BBS is Ranch Radio's (see `addons/bbs.py`). Mesh Station runs it without
+Winlink, so mail between post offices goes over the internet only.
+
 ## When something isn't working
 
 | What you see | What to do |
@@ -259,6 +282,10 @@ For more than one node, a lock, or MQTT, use a JSON file:
   unlocks with the token. The token is a file only you can read, at least 12
   characters, and the server won't start otherwise. On Windows, the file must
   be in your own user profile.
+- `bbs`: a BBS block, as Ranch Radio's (the top of `addons/bbs.py`), in place of
+  the page's BBS settings. It always runs on this node (`"node": "mesh"`), with its
+  mailbox and key in the state folder unless the block names others. A node with a
+  `feed` can't host it: the feed would publish the commands' words.
 - `feed`, `uplink`, `auto_trace`, `auto_resend`: as in Ranch Radio's Mesh add-on
   (see the top of `addons/mesh.py`). Automatic traceroutes are off by default,
   because they transmit on their own.
@@ -284,7 +311,8 @@ port has no login, so use a network you trust.
 ### Where things are kept
 
 `~/.local/state/mesh-station/` (Windows: `%LOCALAPPDATA%\MeshStation`): the
-message history, the node you picked, and the log. Private channels' messages
+message history, the node you picked, the log, and the BBS's sealed mailbox,
+its key (`bbs-mail.key`) and settings. Private channels' messages
 are stored there unencrypted, in files only you can read. They stay after an
 uninstall.
 

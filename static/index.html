@@ -27,6 +27,8 @@
     <span class="brand-name" id="st-name">Mesh Station</span>
   </div>
   <div class="spacer"></div>
+  <button class="chip chip-mini" id="ms-bbs-btn" type="button" hidden aria-expanded="false"
+          title="A mailbox and bulletin board on your node, for people who DM it commands">BBS</button>
   <button class="chip chip-mini" id="ms-change" type="button" hidden title="Use another node">Change node</button>
   <!-- The node's state, not only this page's link (shell.js status()). -->
   <span id="conn" class="pill pill-wait" title="Connecting to Mesh Station"><i></i><b>Connecting</b></span>
@@ -115,7 +117,42 @@
       </div>
     </div>
   </section>
-  <!-- A MeshCore node: Ranch Radio's MeshCore panel (static/addons.js places it here). -->
+  <!-- The BBS's settings (static/bbs-settings.js, ms_bbs.py): a form, never JSON. -->
+  <section class="panel ms-bbs" id="ms-bbs" hidden>
+    <div class="wl-head"><span class="label">BBS on your node</span><span class="spacer"></span>
+      <button class="chip chip-mini" id="ms-bbs-close" type="button">Close</button></div>
+    <p class="ms-lead">People on the mesh DM your node a command (<code>?</code> lists them) to leave mail for each other
+      and read bulletins. Your node answers <b>only</b> messages that are a whole command: a friend's ordinary DM stays
+      in your chat and gets no reply. Commands and the BBS's answers stay out of your chat. Mail is kept sealed in this
+      computer's Mesh Station folder.</p>
+    <p class="wl-dim" id="ms-bbs-fixed" hidden>This BBS is set in the config file; change it there.</p>
+    <form class="ms-bbs-form" id="ms-bbs-form" autocomplete="off">
+      <label>Name <input class="wl-url" id="ms-bbs-name" maxlength="40" placeholder="Ridge BBS"></label>
+      <label>About (the I command) <input class="wl-url" id="ms-bbs-info" maxlength="200"
+        placeholder="Mail and bulletins for the ridge. Send ? for commands."></label>
+      <label>Sysops (node ids, optional) <input class="wl-url" id="ms-bbs-sysops" spellcheck="false"
+        placeholder="!0000beef !0000cafe"></label>
+      <label>Post office name (optional: mail to other BBSes over the internet)
+        <input class="wl-url" id="ms-bbs-po" maxlength="16" spellcheck="false" placeholder="ridge"></label>
+      <div class="ms-row"><button class="chip on" type="submit" id="ms-bbs-save">Save and start</button>
+        <button class="chip" type="button" id="ms-bbs-remove" hidden>Remove the BBS</button>
+        <span class="wl-dim" id="ms-bbs-note"></span></div>
+    </form>
+    <div class="ms-bbs-hub" id="ms-bbs-hub" hidden>
+      <h4>Post-office hub</h4>
+      <p class="wl-dim" id="ms-bbs-hub-state"></p>
+      <form class="ms-row" id="ms-bbs-join-form" autocomplete="off">
+        <input class="wl-url" id="ms-bbs-code" spellcheck="false" placeholder="Paste the hub's invite code (RRPO1.…)">
+        <button class="chip" type="submit">Join</button>
+      </form>
+      <button class="chip chip-mini" type="button" id="ms-bbs-leave" hidden>Leave the hub</button>
+      <div class="ms-bbs-reply" id="ms-bbs-reply" hidden>
+        <p>Send this reply code back to the hub's operator; it finishes the link:</p>
+        <textarea id="ms-bbs-reply-code" rows="3" readonly></textarea>
+      </div>
+    </div>
+  </section>
+  <!-- A MeshCore node, or the BBS: Ranch Radio's add-on panels (static/addons.js places them here). -->
   <div id="ms-addons" hidden></div>
 </main>
 
@@ -129,5 +166,6 @@
 <script src="static/addons.js"></script>
 <script src="static/auth.js"></script>
 <script src="static/shell.js"></script>
+<script src="static/bbs-settings.js"></script>
 </body>
 </html>

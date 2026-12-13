@@ -45,6 +45,22 @@ body.tx { --accent: #ff4d5e; --accent-rgb: 255, 77, 94; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.7); outline-offset: 2px; }
+/* Touch and motion (2026-12-12, UX build PR 6b). On a touch screen the
+   controls a thumb must hit first (the tuning lock, Listen, STOP TX, PTT,
+   the rig bar's own, the Roster's callsign and Reply, the Now chips, the
+   call card's action, Operate's switcher, the phone's bar) are at least
+   44 x 44 CSS px, WCAG 2.5.5's size; they were 24 px. Their boxes must not
+   overlap (roster_page_test, theme_page_test measure it). With reduced
+   motion asked for, nothing animates or slides; a state still shows by
+   colour and words (TX's red stays red, it only stops pulsing). */
+@media (pointer: coarse) {
+  :is(#btn-lock, #btn-listen, #tx-stop, #ptt, .rb-lock, .rb-listen, .rb-stop-btn, .rb-use,
+      .rs-callbtn, .rs-reply, .mc-now-item, .cc-act-btn, .op-sw, .st-btab) { min-width: 44px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 [hidden] { display: none !important; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -310,6 +326,9 @@ body.tx .tx-meters { opacity: 1; }
 .audio-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
 .audio-row .tog { flex-direction: row; gap: 8px; height: 46px; }
 .audio-row .tog span { font-size: 13px; }
+/* Why Listen or Mic is unavailable (2026-12-12): one short line, described by aria-describedby. */
+.audio-why { margin: 4px 2px 0; font-size: 12px; color: var(--dim); }
+.audio-why[hidden] { display: none; }
 .vol { display: flex; align-items: center; gap: 10px; color: var(--muted); }
 .vol svg { width: 18px; height: 18px; flex: none; }
 .vol input { flex: 1; accent-color: var(--accent); }
@@ -906,6 +925,18 @@ body[data-view="radio"] .panel.addon, body[data-view="winlink"] .panel.addon, bo
 body.addon-view .grid > .panel:not(.addon-current) { display: none; }
 body.addon-view .panel.addon-current { grid-column: 1 / -1; }
 .addon-head { margin-bottom: 10px; }
+/* An add-on's settings (2026-12-12, UX build PR 6c): a disclosure in its
+   head, its body dropping below the summary; Switch off lives there. */
+.addon-links { display: inline-flex; align-items: center; gap: 6px; }
+.addon-links:empty { display: none; }
+.addon-settings { position: relative; }
+.addon-settings > summary { list-style: none; cursor: pointer; user-select: none; }
+.addon-settings > summary::-webkit-details-marker { display: none; }
+.addon-settings[open] > summary { color: var(--text); border-color: var(--line-hi); }
+.addon-settings-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: min(300px, 80vw);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px;
+  background: var(--bg); border: 1px solid var(--line-hi); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.addon-settings-why { margin: 0; color: var(--muted); font: 500 12px var(--sans, system-ui); white-space: normal; }
 .addon-msg { padding: 24px; }
 .stat.on { color: var(--accent); }
 .stat.warn { color: var(--warm); }
