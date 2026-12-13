@@ -2,7 +2,7 @@
 # This file holds the minimum Python and the linter's settings (Ranch Radio's).
 [project]
 name = "mesh-station"
-version = "0.2.1"
+version = "0.3.0"
 requires-python = ">=3.12"
 
 [tool.ruff]
