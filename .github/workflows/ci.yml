@@ -29,11 +29,11 @@ jobs:
           python tools/vendor.py check; if ($LASTEXITCODE) { exit 1 }
           python tests/host_unit_test.py; if ($LASTEXITCODE) { exit 1 }
           python tests/station_test.py; if ($LASTEXITCODE) { exit 1 }
-      - name: The engines' own tests on Windows (Meshtastic and MeshCore)
+      - name: The engines' own tests on Windows (Meshtastic, MeshCore and the BBS)
         shell: pwsh
         run: |
           $fail = 0
-          foreach ($t in @(Get-ChildItem tests\mesh_*_test.py) + @(Get-ChildItem tests\meshcore_*_test.py) + @(Get-Item tests\node_scan_test.py)) {
+          foreach ($t in @(Get-ChildItem tests\mesh_*_test.py) + @(Get-ChildItem tests\meshcore_*_test.py) + @(Get-ChildItem tests\bbs_*_test.py) + @(Get-ChildItem tests\ms_bbs_*_test.py) + @(Get-Item tests\node_scan_test.py)) {
             # POSIX-only harnesses (cdp_browser; meshcore_addon_test's pgrep): run on Linux, above.
             if ($t.Name -like "*page_test.py" -or $t.Name -eq "meshcore_addon_test.py") { continue }
             python $t.FullName > out.log 2>&1

@@ -82,7 +82,12 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
     const on = !!cfg.setup;
     $("#ms-setup").hidden = !on;
     $("#ms-change").hidden = on || !cfg.picked;
-    $("#ms-addons").hidden = on || cfg.kind !== "meshcore";
+    $("#ms-addons").hidden = on || !(cfg.addons || []).length;
+    $("#ms-bbs-btn").hidden = on || cfg.kind !== "meshtastic";
+    if (on || cfg.kind !== "meshtastic") $("#ms-bbs").hidden = true;
+    // A panel the station no longer runs (the BBS removed): hidden, not left stale.
+    const names = new Set((cfg.addons || []).map((d) => d.name));
+    for (const p of document.querySelectorAll("#ms-addons [data-addon]")) p.hidden = !names.has(p.dataset.addon);
     if (on) {
       $("#mesh").hidden = true;
       if (cfg.app) $("#ms-foot").textContent = "No node yet? Start menu › Mesh Station (demo) tries it with a simulated one.";
@@ -158,8 +163,10 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
         problem(cfg.error);
         setup(cfg);
         if (!cfg.setup) mesh.hello(m.mesh, cfg);           // a MeshCore node: cfg.mesh is false, the Mesh panel hides
-        if (cfg.kind === "meshcore") addons.hello(cfg.addons, m.addons);
+        if (!cfg.setup) addons.hello(cfg.addons, m.addons);   // MeshCore's panel, or the BBS's
         status();
+      } else if (m.t === "bbs_settings") {
+        window.bbsSettings?.show(m);
       } else if (m.t === "setup") {
         if (m.scan) scanAnswer(m.scan);
       } else if (m.t === "mesh") {
@@ -172,8 +179,8 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
         problem(m.error);
         status();
       } else if (m.t === "addon") {
-        addons.event(m);                                    // the MeshCore panel (static/addons/meshcore.js)
-        if ("on" in m) problem(m.error);
+        addons.event(m);                                    // MeshCore's panel or the BBS's (static/addons/)
+        if ("on" in m && m.addon === "meshcore") problem(m.error);   // the BBS's says so in its own panel
         status();
       } else if (m.t === "notice") {
         toast(m.msg, m.level);

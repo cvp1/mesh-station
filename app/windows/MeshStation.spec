@@ -13,7 +13,9 @@ for f in ("mesh_bridge.py", "mesh_scan.py", "mesh_feed.py", "mesh_uplink.py", "m
     datas.append((os.path.join(ROOT, f), "."))
 for f in ("fake_mesh_bridge.py", "fake_mesh_scan.py", "fake_meshcore_bridge.py", "fake_node_scan.py"):
     datas.append((os.path.join(ROOT, "tests", f), "tests"))
-binaries, hidden = [], ["mesh", "mesh_convs", "mesh_stats", "webguard", "addons", "addons.mesh", "addons.meshcore"]
+binaries, hidden = [], ["mesh", "mesh_convs", "mesh_stats", "webguard", "addons", "addons.mesh", "addons.meshcore",
+                       # The BBS (2026-12-13): the add-on is imported by name (addons.bbs), so analysis misses it
+                       "addons.bbs", "ms_bbs", "bbs_core", "bbs_seal", "bbs_fed", "bbs_rf", "listen_plan"]
 # What the bridges and the scan import (not seen by analysis: they run from files).
 for pkg in ["meshtastic", "meshcore", "bleak", "serial", "serial_asyncio_fast", "pycayennelpp", "Crypto",
             "pubsub", "google.protobuf", "yaml", "tabulate", "packaging"] + \
